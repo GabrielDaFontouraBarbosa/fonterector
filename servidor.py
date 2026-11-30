@@ -32,13 +32,17 @@ def index():
     return FileResponse(AQUI / "index.html", headers={"Cache-Control": "no-store"})
 
 
-@app.get("/victor.jpg")
-def victor():
-    """Foto opcional pro rosto da classe Victor Gomes (arena-pvp/victor.jpg)."""
-    foto = AQUI / "victor.jpg"
-    if not foto.exists():
+FOTOS = ("victor.jpg", "rezener.jpg", "gabriel.jpg")   # rostos de gente de verdade: ficam fora do git
+
+
+@app.get("/{nome}.jpg")
+def foto(nome: str):
+    """Fotos opcionais dos rostos (Victor Gomes, Rezener e o Gabriel no visor do Fonterector).
+    Sem o arquivo na pasta, o jogo desenha um rosto simples."""
+    arq = nome + ".jpg"
+    if arq not in FOTOS or not (AQUI / arq).exists():
         raise HTTPException(404)
-    return FileResponse(foto)
+    return FileResponse(AQUI / arq)
 
 
 if (AQUI / "assets").is_dir():      # modelos de armas e cenário (ver assets/*/License.txt)

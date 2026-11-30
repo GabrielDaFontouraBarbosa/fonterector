@@ -20,11 +20,12 @@ Jogo do Gabriel com os amigos. Tudo em português (código, comentários, textos
 
 ## Cuidados
 
-- O repositório é **público**. `victor.jpg` (foto de uma pessoa real) e `cloudflared/` ficam fora do git de propósito.
+- O repositório é **público**. As fotos de rosto (`victor.jpg`, `rezener.jpg`, `gabriel.jpg`, de pessoas reais) e `cloudflared/` ficam fora do git de propósito. O servidor só entrega as fotos da lista `FOTOS`.
 - A classe Fonterector só destranca pelo segredo do PC da Safe House (`SENHA_ROBO`, está no código da página). É trava de brincadeira, não segurança.
 - Victor Gomes é secreto: libera no desafio do PC (`verificarDesafio`, FizzBuzz do Fonterector). Kit: botão direito parry (`refletir`), Espaço na parede wall jump, X ultimate (ondas de ar, `moverOndas`).
 - A Safe House tem dois andares: o chão de cima fica em y 3,6. Pontos de interação (`SH`) com `y` só pegam no andar certo.
-- Moedas e itens da loja (navegador do PC) ficam no localStorage (`ganhar`, `comprar`). Trampolim leva pra praia secreta (z ~80, fora do muro) num voo roteirizado (`voo`); a pá cava o X e dá a chave que acorda a Reze (personagem escondida, índice 7, campo `rz` no pacote 'p').
+- Moedas e itens da loja (navegador do PC) ficam no localStorage (`ganhar`, `comprar`). Trampolim leva pra praia secreta (z ~80, fora do muro) num voo roteirizado (`voo`); a pá cava o X e dá a chave que acorda o Rezener (classe 7: libera quando acorda; 3 abates seguidos sem morrer = Rezenades, campo `hd` no pacote 'p'). O Fonterector é o Gabriel robô (rosto no visor).
 - Terceiro andar (y 6,8): ringue com o sparring (`passoBoxe`).
+- Conquistas: lista `CONQUISTAS`, `conquistar(id)` (localStorage, +10 moedas). Boxe 2 jogadores: mensagens `t:'bx'` (`tratarBoxe`); quem leva o soco decide esquiva/defesa. O gato da praça se chama Shaka.
 - Chefão (modo Defender, a cada 3 ondas) tem id -40 (`ID_CHEFE`); o tamanho de quem é grande vai no pacote 'p' (`es`) e a caixa de acerto acompanha.
 - Assets novos: só CC0 ou com licença que permita, com o `License.txt` junto na pasta.
