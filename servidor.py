@@ -2,15 +2,20 @@
 
 Rodar:  python arena-pvp/servidor.py   →  http://<seu-ip>:8777
 """
+import asyncio
 import itertools
 import json
+import os
 import pathlib
 import socket
 import sys
+import urllib.error
+import urllib.parse
+import urllib.request
 
 import uvicorn
-from fastapi import FastAPI, HTTPException, WebSocket
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, HTTPException, Request, WebSocket
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 AQUI = pathlib.Path(__file__).parent
@@ -38,6 +43,77 @@ def victor():
 
 if (AQUI / "assets").is_dir():      # modelos de armas e cenário (ver assets/*/License.txt)
     app.mount("/assets", StaticFiles(directory=AQUI / "assets"), name="assets")
+
+
+# ── Bibliotecas do CDN, repassadas por aqui ──
+# Dentro do Discord a página só pode falar com o próprio endereço, então three.js, Skulpt,
+# Fengari e o SDK do Discord vêm por /npm/... (o servidor busca no jsDelivr e guarda na memória).
+# Só pacotes desta lista passam: não é um proxy aberto.
+PACOTES_CDN = ("three@0.128.0/", "skulpt@1.2.0/", "fengari-web@0.1.4/", "@discord/embedded-app-sdk@")
+DEPS_SDK = ("big-integer", "decimal.js-light", "eventemitter3", "lodash.transform", "uuid", "zod")   # o que o SDK importa
+cache_cdn: dict[str, tuple[bytes, str]] = {}
+
+
+def _baixar(url: str) -> tuple[bytes, str]:
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "fonterector"}), timeout=20) as r:
+        return r.read(), r.headers.get("Content-Type", "application/javascript")
+
+
+@app.get("/npm/{caminho:path}")
+async def cdn(caminho: str):
+    # o +esm do jsDelivr importa as dependências do SDK como /npm/<pacote>@<versão>/+esm: só essas passam
+    dep = caminho.endswith("/+esm") and caminho.split("@")[0] in DEPS_SDK
+    if not (caminho.startswith(PACOTES_CDN) or dep) or ".." in caminho:
+        raise HTTPException(404)
+    if caminho not in cache_cdn:
+        try:
+            cache_cdn[caminho] = await asyncio.to_thread(_baixar, "https://cdn.jsdelivr.net/npm/" + caminho)
+        except Exception:
+            raise HTTPException(502, "não deu pra baixar do CDN")
+    corpo, tipo = cache_cdn[caminho]
+    return Response(corpo, media_type=tipo, headers={"Cache-Control": "public, max-age=86400"})
+
+
+# ── Login do Discord (Atividade) ──
+# O Client ID é público. O Client Secret NUNCA vai pro git: vem da variável de ambiente
+# DISCORD_CLIENT_SECRET ou do arquivo discord.json (que está no .gitignore).
+def discord_cfg() -> dict:
+    cfg = {}
+    arq = AQUI / "discord.json"
+    if arq.exists():
+        cfg = json.loads(arq.read_text(encoding="utf-8"))
+    return {"client_id": os.environ.get("DISCORD_CLIENT_ID", cfg.get("client_id", "")),
+            "client_secret": os.environ.get("DISCORD_CLIENT_SECRET", cfg.get("client_secret", ""))}
+
+
+@app.get("/discord/config")
+def discord_config():
+    return {"client_id": discord_cfg()["client_id"]}
+
+
+@app.post("/discord/token")
+async def discord_token(req: Request):
+    """Troca o código que o Discord deu pro jogador por um token (precisa do segredo, por isso é aqui)."""
+    cfg = discord_cfg()
+    codigo = str((await req.json()).get("code", ""))
+    if not cfg["client_id"] or not cfg["client_secret"] or not codigo:
+        raise HTTPException(400, "Discord não configurado no servidor")
+    dados = urllib.parse.urlencode({"client_id": cfg["client_id"], "client_secret": cfg["client_secret"],
+                                    "grant_type": "authorization_code", "code": codigo}).encode()
+
+    def trocar():
+        r = urllib.request.Request("https://discord.com/api/oauth2/token", data=dados,
+                                   headers={"Content-Type": "application/x-www-form-urlencoded", "User-Agent": "fonterector"})
+        try:
+            with urllib.request.urlopen(r, timeout=15) as resp:
+                return json.loads(resp.read())
+        except urllib.error.HTTPError as e:
+            return {"erro": e.code}
+
+    resp = await asyncio.to_thread(trocar)
+    if "access_token" not in resp:
+        return JSONResponse({"erro": "o Discord recusou o código"}, status_code=401)
+    return {"access_token": resp["access_token"]}
 
 
 async def repassar(sala: dict[int, WebSocket], de: int, texto: str):
