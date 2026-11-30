@@ -129,6 +129,19 @@ async def repassar(sala: dict[int, WebSocket], de: int, texto: str):
                 sala.pop(i, None)
 
 
+@app.get("/status")
+def status(req: Request):
+    """Quantos estão jogando, por sala. Usado pelo bot do Discord (bot.py).
+    Os códigos das salas só aparecem pra quem chama do próprio PC: quem vem pelo túnel
+    (Cloudflare manda o cabeçalho cf-connecting-ip) vê só o total, senão qualquer um entraria nas salas."""
+    local = req.client is not None and req.client.host in ("127.0.0.1", "::1") and "cf-connecting-ip" not in req.headers
+    por_sala = {codigo: len(s) for codigo, s in salas.items() if s}
+    resp = {"total": sum(por_sala.values())}
+    if local:
+        resp["salas"] = por_sala
+    return resp
+
+
 @app.websocket("/ws")
 async def ws(sock: WebSocket):
     await sock.accept()

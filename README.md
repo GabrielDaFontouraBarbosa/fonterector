@@ -62,3 +62,22 @@ Criar sala gera um link `?sala=XXXX`; quem abrir esse link cai na mesma partida.
 - Boneco e animações: [Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html), Quaternius (CC0)
 - Cenário: [City Kit Industrial](https://kenney.nl/assets/city-kit-industrial), Kenney (CC0)
 - Míssil: [Blaster Kit](https://kenney.nl/assets/blaster-kit), Kenney (CC0)
+
+## Bot do Discord
+
+O `bot.py` responde `/fonterector` (link pra jogar e quem está online), `/sala CODIGO` (link direto pra sala) e `/online`.
+Ele também avisa num canal quando o túnel sobe com endereço novo e quando a primeira pessoa entra, e o status dele mostra
+"Fonterector · N online". Roda no mesmo PC do servidor, sem precisar de endereço público.
+
+1. **Developer Portal** (o mesmo app da Atividade) → **Bot** → **Reset Token**. Copie o token (não mande pra ninguém).
+2. **OAuth2 → URL Generator**: marque `bot` e `applications.commands`; em permissões do bot, `Send Messages`, `Embed Links`
+   e `View Channels`. Abra a URL gerada e adicione o bot no seu servidor.
+3. No Discord, ative o Modo Desenvolvedor (Configurações → Avançado), clique com o botão direito no canal dos avisos → **Copiar ID**.
+4. No `discord.json` (fora do git), acrescente:
+   ```json
+   { "bot_token": "COLE_O_TOKEN", "canal_id": 123456789012345678 }
+   ```
+   (junto com o `client_id`/`client_secret` que já estavam lá)
+5. `pip install -r requirements.txt` e, com o `servidor.py` e o `tunel.py` rodando: `python bot.py`.
+
+Os comandos de barra podem levar alguns minutos pra aparecer no Discord na primeira vez.
