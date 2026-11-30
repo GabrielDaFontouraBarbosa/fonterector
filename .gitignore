@@ -6,3 +6,11 @@ cloudflared/
 
 # Foto pessoal usada no rosto da classe Victor Gomes; sem ela o jogo desenha um rosto simples
 victor.jpg
+rezener.jpg
+gabriel.jpg
+
+# Segredo do app do Discord (Client Secret). NUNCA commitar.
+discord.json
+
+# Cache do Python
+__pycache__/

@@ -8,6 +8,9 @@ Jogo do Gabriel com os amigos. Tudo em português (código, comentários, textos
 - `servidor.py` só repassa mensagens. Toda regra de jogo roda no navegador.
 - Quem decide um acerto é quem atirou; quem leva o tiro aplica o dano. Bots, zumbis e ondas são simulados pelo **host** (menor id da sala).
 - Bots têm id negativo (-1 a -9); zumbis, -10 pra baixo.
+- O PC da Safe House (mini VS Code) baixa Skulpt (Python) e Fengari (Lua) do jsDelivr só quando alguém roda código, dentro de um Worker. Java é traduzido pra JS na hora (`javaParaJs`).
+- Bibliotecas (three.js, Skulpt, Fengari, SDK do Discord) vêm por `/npm/...`: o `servidor.py` busca no jsDelivr, só pacotes da lista `PACOTES_CDN`/`DEPS_SDK`. Dentro do Discord a página não pode sair do próprio endereço.
+- Atividade do Discord: URL com `frame_id` liga o modo Discord (sala = instância, nome do Discord no jogo). O Client Secret fica em `discord.json` (fora do git) ou na variável `DISCORD_CLIENT_SECRET`.
 - Modelos chegam depois da página. Se um não carregar, o jogo cai nas versões de caixa (`criarModeloCaixas`, `animarCaixas`, armas de caixinha), então nada quebra sem os assets.
 
 ## Testar
@@ -17,6 +20,12 @@ Jogo do Gabriel com os amigos. Tudo em português (código, comentários, textos
 
 ## Cuidados
 
-- O repositório é **público**. `victor.jpg` (foto de uma pessoa real) e `cloudflared/` ficam fora do git de propósito.
-- A senha da classe Fonterector está no código da página. É trava de brincadeira, não segurança.
+- O repositório é **público**. As fotos de rosto (`victor.jpg`, `rezener.jpg`, `gabriel.jpg`, de pessoas reais) e `cloudflared/` ficam fora do git de propósito. O servidor só entrega as fotos da lista `FOTOS`.
+- A classe Fonterector só destranca pelo segredo do PC da Safe House (`SENHA_ROBO`, está no código da página). É trava de brincadeira, não segurança.
+- Victor Gomes é secreto: libera no desafio do PC (`verificarDesafio`: imprimir VICTOR GOMES, com animação de binário). Kit: botão direito parry (`refletir`), Espaço na parede wall jump, X ultimate (ondas de ar, `moverOndas`).
+- A Safe House tem dois andares: o chão de cima fica em y 3,6. Pontos de interação (`SH`) com `y` só pegam no andar certo.
+- Moedas e itens da loja (navegador do PC) ficam no localStorage (`ganhar`, `comprar`). Trampolim leva pra praia secreta (z ~80, fora do muro) num voo roteirizado (`voo`); a pá cava o X e dá a chave que acorda o Rezener (classe 7: libera quando acorda; 3 abates seguidos sem morrer = Rezenades, campo `hd` no pacote 'p'). O Fonterector é o Gabriel robô (rosto no visor).
+- Terceiro andar (y 6,8): ringue com o sparring (`passoBoxe`).
+- Conquistas: lista `CONQUISTAS`, `conquistar(id)` (localStorage, +10 moedas). Boxe 2 jogadores: mensagens `t:'bx'` (`tratarBoxe`); quem leva o soco decide esquiva/defesa. O gato da praça se chama Shaka.
+- Chefão (modo Defender, a cada 3 ondas) tem id -40 (`ID_CHEFE`); o tamanho de quem é grande vai no pacote 'p' (`es`) e a caixa de acerto acompanha.
 - Assets novos: só CC0 ou com licença que permita, com o `License.txt` junto na pasta.
