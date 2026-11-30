@@ -59,6 +59,16 @@
   #bolarTela{display:block;width:100%;border-radius:6px;cursor:crosshair}
   #bolarDica{margin-top:8px;text-align:center;font:800 14px system-ui,sans-serif;letter-spacing:.08em;color:#bbf7d0}
   #bolarSair{position:absolute;top:14px;right:16px;font:700 18px system-ui;color:#fff;background:#0008;border:0;border-radius:4px;cursor:pointer;padding:2px 9px}
+  #conquista{position:fixed;top:16px;right:16px;z-index:6;display:flex;gap:12px;align-items:center;min-width:280px;padding:12px 16px;
+    background:linear-gradient(135deg,#1f2937,#111827);border:1px solid #fbbf24;border-radius:8px;box-shadow:0 8px 30px #000a,0 0 20px #fbbf2455;
+    transform:translateY(-140%);opacity:0;transition:transform .45s cubic-bezier(.2,1.4,.4,1),opacity .3s;pointer-events:none}
+  #conquista.vem{transform:none;opacity:1}
+  #conquista i{font-size:34px;font-style:normal} #conquista small{display:block;font:800 10px system-ui;letter-spacing:.2em;color:#fbbf24}
+  #conquista b{display:block;font:900 17px system-ui} #conquista span{font-size:12px;opacity:.8}
+  #listaConq{max-height:86vh;overflow:auto;width:min(560px,92vw)}
+  #conquistas .cq{text-align:left;display:flex;gap:12px;align-items:center;margin:6px 0;padding:8px 12px;background:#0006;border:1px solid #fff2;border-radius:6px;opacity:.55}
+  #conquistas .cq.tem{opacity:1;border-color:#fbbf2488} #conquistas .cq i{font-size:26px;font-style:normal;width:34px;text-align:center}
+  #conquistas .cq b{display:block} #conquistas .cq span{font-size:12px;opacity:.8}
   #moedas{position:absolute;left:20px;top:16px;display:none;font:900 18px system-ui,sans-serif;color:#fde68a;text-shadow:0 1px 4px #000}
   #boxe{position:absolute;inset:0}
   #boxe .lado{position:absolute;top:50px;width:min(300px,38vw);font:900 12px system-ui,sans-serif;letter-spacing:.2em;text-shadow:0 1px 3px #000}
@@ -279,6 +289,7 @@
   <button class="op" data-a="classe">Trocar de classe</button>
   <button class="op" data-a="reiniciar">Reiniciar partida</button>
   <button class="op" data-a="modo" id="bModo"></button>
+  <button class="op" data-a="conquistas">🏆 Conquistas</button>
   <button class="op" data-a="link">Copiar link da sala</button>
   <div class="dica">Emotes: T aceno · G passinho do Jamal · H senta (mexeu, parou)<br>Safe House: E perto da cama, sinuca, alvo, mesa dos dados ou da mesinha da sala</div>
 </div>
@@ -302,10 +313,12 @@
   <div id="cinema"><i></i><i></i></div>
   <div id="poderes"></div>
   <div id="moedas"></div>
-  <div id="boxe" hidden><div class="lado"><b>VOCÊ</b><div><i id="bxEu"></i></div></div><div class="lado"><b>SPARRING</b><div><i id="bxOp"></i></div></div><div id="bxDica"></div></div>
+  <div id="boxe" hidden><div class="lado"><b>VOCÊ</b><div><i id="bxEu"></i></div></div><div class="lado"><b id="bxNomeOp">SPARRING</b><div><i id="bxOp"></i></div></div><div id="bxDica"></div></div>
   <div id="ult"><b></b><i></i></div>
   <div id="chefe" hidden><b>FONTERECTOR</b><div><i></i></div></div>
 </div>
+<div id="conquistas" class="painel" hidden><div id="listaConq"></div></div>
+<div id="conquista"></div>
 <div id="bolar" hidden tabindex="0"><div class="caixa"><canvas id="bolarTela" width="720" height="440"></canvas><div id="bolarDica"></div><button id="bolarSair" title="Sair (Esc)">✕</button></div></div>
 <div id="pc" hidden>
   <div class="janela">
@@ -729,10 +742,11 @@ const SH = {
   dado:    { x: -3.5, z: -18,   raio: 1.9, txt: 'Rolar os dados' },
   baseado: { x: -8.5, z: -24.8, raio: 2,   txt: 'Fumar um' },
   pc:      { x: 10.3, z: -18.0, raio: 1.5, txt: 'Usar o computador' },
-  gato:    { x: 0,    z: 0,     raio: 0,   txt: 'Fazer carinho no gato' },
+  gato:    { x: 0,    z: 0,     raio: 0,   txt: 'Fazer carinho no Shaka' },
   bolar:   { x: -8,   z: -23.4, y: 3.6, raio: 1.9, txt: 'Bolar um (minigame)' },             // andar de cima
   caixao:  { x: 8.5,  z: -23.3, y: 3.6, raio: 2,   txt: 'Abrir o caixão' },
-  boxe:    { x: 0,    z: -19.4, y: 6.8, raio: 2.2, txt: 'Sparring de boxe' },               // terceiro andar
+  boxe:    { x: -1.6, z: -19.4, y: 6.8, raio: 1.5, txt: 'Sparring de boxe (contra o boneco)' }, // terceiro andar
+  boxe2:   { x: 2.2,  z: -19.4, y: 6.8, raio: 1.5, txt: 'Boxe 2 jogadores' },
   cavar:   { x: 9,    z: 99,    raio: 1.9, txt: 'Cavar no X' },                             // praia secreta
   reze:    { x: 0,    z: 0,     raio: 0,   txt: 'Falar com a Reze' },                       // anda junto com ela   // o gato anda: a distância é vista à parte
 };
@@ -1210,7 +1224,8 @@ function animarCaixas(e, t) {
   else if (em === 1) { D = [-0.25, 2.7 + (q8 % 2) * 0.3, 0.4 + (q8 % 2) * 0.5]; E = [0, 0.1, 0.2]; }          // aceno
   else if (em === 2) { const s = q4 < 2 ? 1 : -1; D = [0.35, 1 + s * 0.45, 1.5]; E = [-0.35, 1 - s * 0.45, 1.5]; }
   else if (em === 3) { const w = q4 < 2 ? 0 : 0.35; D = [-1.25, 1.57, 2.1 - w]; E = [1.25, 1.57, 2.1 - w]; }  // bíceps
-  else if (em === 4) { D = [0.15, 0.1, 0.3]; E = [-0.15, 0.1, 0.3]; }                                         // braços do lado do corpo
+  else if (em === 4) { D = [0.15, 0.1, 0.3]; E = [-0.15, 0.1, 0.3]; }
+  else if (em === 5) { const g = Math.sin(t * 6) * 0.08; D = [-0.35, 1.35 + g, 1.9]; E = [0.35, 1.35 - g, 1.9]; }   // guarda de boxe, gingando                                         // braços do lado do corpo
   else if (e.a === 7) {                                 // zumbi: braços esticados; dá um tapa ao atacar
     const bate = tiro < 0.25;
     D = [0.1, bate ? 0.8 : 1.45 + bal * 0.3, 0.15]; E = [-0.1, bate ? 2 : 1.5 - bal * 0.3, 0.2];
@@ -1358,7 +1373,7 @@ function criarModelo(ci, cor) {
 // Escolhe a animação das pernas pelo movimento e a dos braços pela arma, e mistura aos poucos.
 function animar(e, t) {
   const u = e.mod.userData;
-  if (u.armaG) u.armaG.visible = e.em !== 4;      // dormindo, a arma fica guardada
+  if (u.armaG) u.armaG.visible = e.em !== 4 && e.em !== 5;      // dormindo ou no ringue, a arma fica guardada
   if (e.sombra) e.sombra.visible = e.em !== 4 && e.st !== 4;
   if (!u.esq) { animarCaixas(e, t); return; }
   const A = ARMAS[e.a] || ARMAS[0], vivo = e.st !== 4, anda = e.st === 1 || e.st === 2, zumbi = e.a === 7;
@@ -2127,6 +2142,7 @@ function tratar(m) {
     return;
   }
   if (m.t === 'saiu') {
+    if (esperandoBoxe === m.id) esperandoBoxe = 0;
     // some quem saiu e os bots de outro PC (se o host deles continua, voltam no próximo pacote)
     for (const [id, o] of outros)
       if (id === m.id || (m.id > 0 && id < 0 && !o.bot)) { cena.remove(o.g); outros.delete(id); }
@@ -2183,6 +2199,8 @@ function tratar(m) {
   } else if (m.t === 'skill') {
     const cor = [0x60a5fa, 0x4ade80][m.c];
     if (cor) aura(o, cor, 4);
+  } else if (m.t === 'bx') {
+    tratarBoxe(m);
   } else if (m.t === 'reze') {
     acordarReze(true);
     feed(nome(m.id) + ' acordou a Reze');
@@ -2220,7 +2238,7 @@ function tratar(m) {
   } else if (m.t === 'morri' && m.id === ID_CHEFE) {
     aviso('CHEFE DERROTADO!\n' + nome(m.by) + ' deu o último tiro', 4000);
     [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => som(f, 0.25, 0.1, 'square'), i * 130));
-    if (m.by === meuId) { abates++; hud(); }
+    if (m.by === meuId) { abates++; hud(); conquistar('chefe'); }
   } else if (m.t === 'morri') {
     if (m.by !== meuId && m.id > -10) feed(nome(m.by) + ' ☠ ' + nome(m.id));     // zumbi morto não vai pro feed
     if (m.by === meuId) {
@@ -2654,6 +2672,7 @@ function disparar(dono, o, ds, ai, boca) {
   const A = ARMAS[ai], f = dono === meuId ? 1 : 0.6, fs = [];       // bot bate mais fraco
   for (const d of ds) {
     const r = tracar(o, d, dono);
+    if (dono === meuId) tiroNoSparring(o, d, r.t);
     fs.push(arr(r.ponto, 1));
     rastro(boca || o, r.ponto, ai);
     if (!r.quem) { faisca(r.ponto, ai); continue; }
@@ -2829,6 +2848,7 @@ function abrirMenu() {
 $('menu').addEventListener('click', e => {
   const a = e.target.dataset.a;
   if (!a) return;
+  if (a === 'conquistas') { abrirConquistas(); return; }
   if (a === 'link') {
     if (navigator.clipboard) navigator.clipboard.writeText(location.href).then(() => e.target.textContent = 'Link copiado!', () => {});
     return;
@@ -3311,7 +3331,7 @@ function interagir() {
   if (k === 'gato') { carinho(); return true; }
   if (k === 'caixao') {
     if (rezeAcordada) aviso('O caixão está vazio agora.', 1800);
-    else if (temChave()) { acordarReze(true); mandar({ t: 'reze' }); }
+    else if (temChave()) { acordarReze(true); mandar({ t: 'reze' }); conquistar('reze'); }
     else abrirCaixao();
     return true;
   }
@@ -3337,6 +3357,9 @@ function entrarAtividade(k) {
     abrirBolar();
   } else if (k === 'boxe') {
     entrarBoxe();
+  } else if (k === 'boxe2') {
+    atividade = 'boxe';
+    entrarBoxePvp(esperandoBoxe && esperandoBoxe !== meuId && outros.has(esperandoBoxe) ? esperandoBoxe : 0);
   } else if (k === 'sinuca') {
     const br = sinuca.bolas[0];
     yaw = Math.atan2(-(MESA.x + br.x - pos.x), -(MESA.z + br.z - pos.z)); pitch = -0.6;   // olhando pra branca, de onde estava
@@ -3364,12 +3387,12 @@ function atualizarAtividade(dt) {                  // roda no lugar de mover() e
   if (atividade === 'cama') {
     if (teclas.KeyW || teclas.KeyA || teclas.KeyS || teclas.KeyD || teclas.Space) { sairAtividade(); return; }
     if (!dormiu && T - tAtiv > 4) {
-      dormiu = true; vida = vidaMax; chapado = 0; hud();
+      dormiu = true; vida = vidaMax; chapado = 0; hud(); conquistar('dormir');
       aviso('Dormiu igual um anjo.\nAcordou novo em folha.', 3000);
     }
     if (T > tRonco) { tRonco = T + 2.6; som(70, 0.9, 0.05, 'sawtooth'); }   // ronco
   } else if (atividade === 'boxe') {
-    passoBoxe(dt);
+    (BX.pvp ? passoBoxePvp : passoBoxe)(dt);
   } else if (atividade === 'dardos') {
     if (atirando && gatilho) { gatilho = false; lancarDardo(); }
   } else if (atividade === 'sinuca') {
@@ -3435,6 +3458,8 @@ function atualizarCasa(dt) {
     fumacinha(tmpC);
   }
   // ajuda na tela
+  const txt2 = esperandoBoxe && esperandoBoxe !== meuId && outros.has(esperandoBoxe) ? 'Lutar boxe com ' + nome(esperandoBoxe) : 'Boxe 2 jogadores (esperar adversário)';
+  if (SH.boxe2.txt !== txt2) { SH.boxe2.txt = txt2; ultPerto = undefined; }
   const perto = atividade || baseado ? null : pontoPerto();
   if (perto !== ultPerto) {
     ultPerto = perto;
@@ -3575,6 +3600,7 @@ function fimDaTacada() {
     }
   }
   if (b.every(o => !o.n || !o.on)) {
+    conquistar('mesa');
     aviso('MESA LIMPA!\nArrumando de novo…', 2500);
     setTimeout(() => { if (sinuca && sinuca.bolas === b) { arrumarBolas(); mandarSinuca(); } }, 2500);
   }
@@ -3687,7 +3713,7 @@ function lancarDardo() {
     if (rodada !== J.rodada) { grupoMapa.remove(g); return; }
     J.meus.push(g); J.total += pts;
     aviso(txt, 900);
-    if (pts >= 25) contarMosca();
+    if (pts >= 25) { contarMosca(); conquistar('mosca'); }
     if (J.n === 3) fimRodada();
   });
   mandar({ t: 'dardo', o: arr(de, 2), p: arr(p, 3) });
@@ -3808,6 +3834,7 @@ function puxar() {
     if (Math.random() < 0.3) for (let i = 0; i < 3; i++) setTimeout(() => ruido(0.12, 900, 0.18), i * 230);   // cof cof cof
     const antes = Math.ceil(chapado);
     chapado = Math.min(5, chapado + forcaBaseado);
+    if (chapado >= 5) conquistar('brisa');
     if (Math.ceil(chapado) !== antes || chapado >= 5) aviso(FRASES_BRISA[Math.ceil(chapado)], 1800);
     if (fim) { setTimeout(() => aviso('O baseado acabou', 1500), 1900); montarVM(); }
   }, 1150);
@@ -4033,7 +4060,10 @@ function montarVidaCasa() {
     const p = new THREE.Group(); p.add(cx(0.06, 0.24, 0.06, mG2, 0, -0.12, 0)); p.position.set(x, 0.24, z); gato.add(p); return p;
   });
   gato.add(corpo, cabeca, rabo);
-  gato.userData = { mexe: true, corpo, cabeca, rabo, patas };
+  const placa = new THREE.Sprite(new THREE.SpriteMaterial({ map: texCanvas(128, 40, g => { g.fillStyle = '#0009'; g.fillRect(14, 4, 100, 32); g.fillStyle = '#fde68a'; g.font = '800 22px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Shaka', 64, 21); }), transparent: true, depthWrite: false }));
+  placa.scale.set(0.8, 0.25, 1); placa.position.y = 0.95;
+  gato.add(placa);
+  gato.userData = { mexe: true, corpo, cabeca, rabo, patas, placa };
   V.gato = enfeite(gato);
 
   // ventilador de teto na sala de TV
@@ -4111,7 +4141,7 @@ function desenharTV() {
   const t = casaViva.tv, g = t.userData.c.getContext('2d');
   const MANCHETES = ['URGENTE: Victor Gomes visto cortando o vento com a katana', 'Felipe Smite Lime nega ter causado a tempestade de ontem',
     'Bolsa do Fonterector hoje: STONKS', 'Cientistas confirmam: sinuca é esporte olímpico', 'Zumbis pedem trégua no fim de semana',
-    'Previsão do tempo: 100% de chance de bala', 'Boato: alguém achou um segredo no PC do quarto...', 'Gato da praça é eleito prefeito'];
+    'Previsão do tempo: 100% de chance de bala', 'Boato: alguém achou um segredo no PC do quarto...', 'Shaka, o gato da praça, é eleito prefeito'];
   const n = Math.floor(T / 9) % MANCHETES.length;
   g.fillStyle = '#0b1e3f'; g.fillRect(0, 0, 256, 128);
   g.fillStyle = '#1d4ed8'; g.fillRect(0, 0, 256, 26);
@@ -4164,6 +4194,7 @@ function atualizarVida(dt) {
   gu.rabo.rotation.y = Math.sin(T * (andando ? 3 : 1.4)) * 0.5;
   gu.cabeca.rotation.y = andando ? Math.sin(T * 0.9) * 0.2 : Math.sin(T * 0.5) * 0.6;
   V.vent.rotation.y += dt * 3.2;
+  gu.placa.visible = Math.hypot(pos.x - G.position.x, pos.z - G.position.z) < 7 && pos.y < 1;   // nome do Shaka quando você chega perto
   V.led.color.setHSL((T * 0.15) % 1, 1, 0.55);           // LED RGB do gabinete, é claro
   if (T > V.tTv && Math.hypot(pos.x + 8.5, pos.z + 22) < 20) { V.tTv = T + 1 / 6; desenharTV(); }
   // chafariz: gotas sobem da bacia, abrem em leque e caem
@@ -4213,9 +4244,10 @@ function brilhinho(p) {
 }
 function carinho() {              // E perto do gato
   const g = casaViva.gato;
-  if (T - tGatoMoeda > 30) { tGatoMoeda = T; ganhar(1, 'carinho no gato'); }
+  if (T - tGatoMoeda > 30) { tGatoMoeda = T; ganhar(1, 'carinho no Shaka'); }
+  conquistar('shaka');
   som(780, 0.18, 0.08, 'triangle'); setTimeout(() => som(1050, 0.28, 0.07, 'triangle'), 150);   // miau
-  aviso(['Miau!', 'Purrrr…', 'O gato aprovou', 'Miau (ele quer sachê)'][Math.floor(Math.random() * 4)], 1500);
+  aviso(['Shaka: Miau!', 'Shaka: Purrrr…', 'O Shaka aprovou', 'Shaka: Miau (ele quer sachê)'][Math.floor(Math.random() * 4)], 1500);
   for (let i = 0; i < 4; i++) setTimeout(() => {
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: texCoracao, transparent: true, depthWrite: false }));
     s.position.copy(g.position).add(tmpV.set((Math.random() - 0.5) * 0.4, 0.8, (Math.random() - 0.5) * 0.4));
@@ -4460,7 +4492,7 @@ function tentarSegredo() {
   try { localStorage.setItem('fonterector-robo', '1'); } catch (e) {}
   $('pcSegMsg').textContent = 'ACESSO LIBERADO';
   som(880, 0.15, 0.1, 'square'); setTimeout(() => som(1320, 0.3, 0.1, 'square'), 120);
-  setTimeout(() => { fecharPC(); iniciarOvo(true); mandar({ t: 'ovo' }); }, 700);
+  setTimeout(() => { fecharPC(); iniciarOvo(true); mandar({ t: 'ovo' }); conquistar('ovo'); }, 700);
 }
 $('pc').addEventListener('click', e => {
   const b = e.target.closest('button');
@@ -4934,6 +4966,7 @@ function cliqueBolar() {
     const tempo = BL.acertos.reduce((a, b) => a + b, 0) / BL.acertos.length;
     BL.nota = Math.round(100 * (0.2 + 0.4 * BL.espalhar + 0.4 * tempo));
     ganhar(Math.floor(BL.nota / 10), 'bolou um');
+    if (BL.nota >= 90) conquistar('bolador');
     [523, 659, 784].forEach((f, i) => setTimeout(() => som(f, 0.12, 0.08, 'triangle'), i * 90));
   } else if (BL.etapa === 4) {
     const nota = BL.nota;
@@ -5052,6 +5085,7 @@ function tentarParry() {
 }
 function refletir(m, atacante) {  // levei um golpe na janela do parry
   tParryOk = T;
+  conquistar('parry');
   som(1500, 0.18, 0.18, 'square'); som(2400, 0.12, 0.1, 'triangle'); ruido(0.1, 8000, 0.25);
   aviso('PARRY!', 700);
   tremor = Math.max(tremor, 0.12);
@@ -5179,6 +5213,7 @@ function verificarDesafio() {
       if (!victorLiberado) {
         victorLiberado = true;
         ganhar(50, 'desafio de código');
+        conquistar('hacker');
         try { localStorage.setItem('fonterector-victor', '1'); } catch (e) {}
         [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => som(f, 0.15, 0.1, 'square'), i * 110));
         setTimeout(() => aviso('VICTOR GOMES DESBLOQUEADO\nKatana, parry, wall jump e ultimate', 4000), 300);
@@ -5203,6 +5238,7 @@ function ganhar(n, motivo) {
   n = Math.max(0, Math.round(n));
   if (!n) return;
   moedas += n; salvarCarteira();
+  if (moedas >= 200) setTimeout(() => conquistar('rico'), 900);
   feed('+' + n + ' 🪙 ' + motivo);
   som(1320, 0.07, 0.06, 'triangle'); setTimeout(() => som(1760, 0.09, 0.06, 'triangle'), 70);
 }
@@ -5253,7 +5289,7 @@ function passoVoo(dt) {
   if (k >= 1) {
     voo = null; pitch = 0; baque = 0.25;
     ruido(0.25, 600, 0.25);
-    if (pos.z > 60) aviso('PRAIA SECRETA', 2500);
+    if (pos.z > 60) { aviso('PRAIA SECRETA', 2500); conquistar('praia'); }
   }
 }
 function checarTrampolins() {
@@ -5349,7 +5385,7 @@ const temChave = () => { try { return localStorage.getItem('fonterector-chave') 
 // pra conversar. Vai pela rede ('reze' e o campo rz do pacote 'p'), então todo mundo vê ela acordada.
 let rezeAcordada = false;
 const FALAS_REZE = ['...quem me acordou?', 'Você cavou na praia? Corajoso.', 'Eu gosto de fogos de artifício. Bum.', 'Não abre o caixão de novo, tá?',
-  'O gato da praça me conhece.', 'Já jogou dardo comigo? Eu acerto na mosca de olho fechado.', 'Shhh... o Fonterector tá ouvindo.', 'Me chama pra sinuca qualquer dia.'];
+  'O Shaka me conhece. Ele dormia em cima do caixão.', 'Já jogou dardo comigo? Eu acerto na mosca de olho fechado.', 'Shhh... o Fonterector tá ouvindo.', 'Me chama pra sinuca qualquer dia.'];
 try { rezeAcordada = localStorage.getItem('fonterector-reze') === '1'; } catch (e) {}
 function acordarReze(cena) {
   if (rezeAcordada) return;
@@ -5427,12 +5463,17 @@ function montarTerceiroAndar(y) {
 const BX = { on: false, hpEu: 100, hpOp: 100, est: 'guarda', tEst: 0, dur: 1, lado: 1, tJab: -9, tDir: -9, tEsq: -9, ladoEsq: 0, bloq: false, fim: 0, combo: 0, apertouD: false, apertouA: false, botaoD: false };
 function entrarBoxe() {
   pos.set(SH.boxe.x, SH.boxe.y + 0.3, -21.3); yaw = 0; pitch = 0.05;
-  Object.assign(BX, { on: true, hpEu: 100, hpOp: 100, est: 'guarda', tEst: T, dur: 1.4, lado: 1, tJab: -9, tDir: -9, tEsq: -9, ladoEsq: 0, fim: 0, combo: 0 });
+  $('bxNomeOp').textContent = 'SPARRING';
+  if (casaViva.sparring) casaViva.sparring.visible = true;
+  Object.assign(BX, { on: true, pvp: false, hpEu: 100, hpOp: 100, est: 'guarda', tEst: T, dur: 1.4, lado: 1, tJab: -9, tDir: -9, tEsq: -9, ladoEsq: 0, fim: 0, combo: 0 });
   $('boxe').hidden = false;
   aviso('SPARRING!\nClique = jab · Direito = direto\nA / D esquiva · Espaço defende', 3000);
   som(1200, 0.5, 0.15, 'triangle');                         // gongo
 }
-function sairBoxe() { BX.on = false; $('boxe').hidden = true; const sp = casaViva.sparring; if (sp) { sp.rotation.x = 0; sp.position.y = SH.boxe.y + 0.3; } }
+function sairBoxe() {
+  if (BX.pvp) { mandar({ t: 'bx', k: BX.rival ? 'sai' : 'cancela', para: BX.rival }); BX.pvp = false; BX.rival = 0; }
+  if (casaViva.sparring) casaViva.sparring.visible = true;
+  BX.on = false; $('boxe').hidden = true; const sp = casaViva.sparring; if (sp) { sp.rotation.x = 0; sp.position.y = SH.boxe.y + 0.3; } }
 function passoBoxe(dt) {
   const sp = casaViva.sparring, u = sp.userData, t = T - BX.tEst;
   BX.bloq = !!teclas.Space;
@@ -5455,7 +5496,7 @@ function passoBoxe(dt) {
     som(defende ? 300 : 170, 0.08, 0.25, 'square'); ruido(0.06, defende ? 1500 : 3500, 0.25);
     if (!defende) { u.cab.rotation.x = 0.4; tremor = Math.max(tremor, 0.04); }
     if (aberto) aviso(nome + ' NA BRECHA!', 600);
-    if (BX.hpOp <= 0) { BX.fim = T; aviso('NOCAUTE!\nVocê venceu o sparring', 3000); [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => som(f, 0.2, 0.1, 'square'), i * 120)); ganhar(30, 'vitória no boxe'); }
+    if (BX.hpOp <= 0) { BX.fim = T; aviso('NOCAUTE!\nVocê venceu o sparring', 3000); [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => som(f, 0.2, 0.1, 'square'), i * 120)); ganhar(30, 'vitória no boxe'); conquistar('nocaute'); }
   };
   if (atirando && gatilho && T - BX.tJab > 0.35 && !BX.bloq) { gatilho = false; BX.tJab = T; bater(6, 'JAB'); }
   if (botaoDir && !BX.botaoD && T - BX.tDir > 0.7 && !BX.bloq) { BX.tDir = T; bater(12, 'DIRETO'); }
@@ -5501,6 +5542,141 @@ function cameraBoxe() {           // primeira pessoa no ringue; a esquiva joga a
   camera.position.set(pos.x + off, pos.y + OLHO - (BX.bloq ? 0.08 : 0), pos.z);
   camera.rotation.set(pitch, yaw, -off * 0.25);
   return 70;
+}
+
+// ───────── Conquistas ─────────
+// Ficam neste navegador. Cada uma dá 10 moedas e um aviso no canto. A lista completa fica no menu (Esc → Conquistas).
+const CONQUISTAS = [
+  { id: 'covardia', ic: '🔫', nome: 'Covardia', desc: 'Dar tiro no boxeador do sparring' },
+  { id: 'shaka', ic: '🐈', nome: 'Amigo do Shaka', desc: 'Fazer carinho no Shaka, o gato da praça' },
+  { id: 'dormir', ic: '😴', nome: 'Soninho', desc: 'Dormir na cama da Safe House' },
+  { id: 'mosca', ic: '🎯', nome: 'Na Mosca', desc: 'Acertar o centro do alvo de dardos' },
+  { id: 'mesa', ic: '🎱', nome: 'Mesa Limpa', desc: 'Encaçapar todas as bolas da sinuca' },
+  { id: 'bolador', ic: '🌿', nome: 'Bolador Profissional', desc: 'Tirar 90 ou mais no minigame de bolar' },
+  { id: 'brisa', ic: '🚀', nome: 'Na Lua', desc: 'Chegar no nível máximo da brisa' },
+  { id: 'nocaute', ic: '🥊', nome: 'Nocaute', desc: 'Vencer o sparring' },
+  { id: 'pvp', ic: '🏆', nome: 'Rei do Ringue', desc: 'Vencer alguém no boxe de 2 jogadores' },
+  { id: 'hacker', ic: '💻', nome: 'Hacker', desc: 'Passar no desafio de código do PC' },
+  { id: 'ovo', ic: '🥚', nome: 'Ovo de Páscoa', desc: 'Descobrir o segredo da fonte' },
+  { id: 'praia', ic: '🏖️', nome: 'Praia Secreta', desc: 'Pular do trampolim e chegar na praia' },
+  { id: 'reze', ic: '⚰️', nome: 'Acorda, Reze', desc: 'Abrir o caixão com a chave da praia' },
+  { id: 'parry', ic: '⚔️', nome: 'Devolve', desc: 'Dar um parry com o Victor Gomes' },
+  { id: 'chefe', ic: '🤖', nome: 'Caçador de Robô', desc: 'Dar o último tiro no chefão Fonterector' },
+  { id: 'rico', ic: '🪙', nome: 'Rico', desc: 'Juntar 200 moedas' },
+];
+let conquistas = {};
+try { conquistas = JSON.parse(localStorage.getItem('fonterector-conquistas') || '{}') || {}; } catch (e) {}
+const filaConq = [];
+function conquistar(id) {
+  const c = CONQUISTAS.find(x => x.id === id);
+  if (!c || conquistas[id]) return;
+  conquistas[id] = Date.now();
+  try { localStorage.setItem('fonterector-conquistas', JSON.stringify(conquistas)); } catch (e) {}
+  filaConq.push(c);
+  if (filaConq.length === 1) mostrarConq();
+  setTimeout(() => ganhar(10, 'conquista'), 600);
+}
+function mostrarConq() {          // cartão que desce no canto, um de cada vez
+  const c = filaConq[0];
+  if (!c) return;
+  const el = $('conquista');
+  el.innerHTML = '<i>' + c.ic + '</i><div><small>CONQUISTA DESBLOQUEADA</small><b>' + c.nome + '</b><span>' + c.desc + '</span></div>';
+  el.className = 'vem';
+  [784, 1047, 1568].forEach((f, i) => setTimeout(() => som(f, 0.18, 0.07, 'triangle'), i * 90));
+  setTimeout(() => { el.className = ''; setTimeout(() => { filaConq.shift(); mostrarConq(); }, 450); }, 3200);
+}
+function abrirConquistas() {
+  const n = CONQUISTAS.filter(c => conquistas[c.id]).length;
+  $('listaConq').innerHTML = '<h3>CONQUISTAS · ' + n + '/' + CONQUISTAS.length + '</h3>' + CONQUISTAS.map(c => {
+    const tem = conquistas[c.id];
+    return '<div class="cq' + (tem ? ' tem' : '') + '"><i>' + (tem ? c.ic : '🔒') + '</i><div><b>' + (tem || c.id === 'covardia' ? c.nome : '???') + '</b><span>' + (tem ? c.desc : c.id === 'covardia' ? c.desc : 'Segredo. Continua explorando.') + '</span></div></div>';
+  }).join('') + '<button class="op" id="fecharConq">Voltar</button>';
+  $('menu').hidden = true;
+  $('conquistas').hidden = false;
+}
+// Covardia: tiro (ou corte) acertando o boneco do sparring no terceiro andar
+$('conquistas').addEventListener('click', e => { if (e.target.id === 'fecharConq') { $('conquistas').hidden = true; abrirMenu(); } });
+function tiroNoSparring(o, d, ate) {
+  const sp = casaViva.sparring;
+  if (mapaAtual !== 'casa' || !sp || !sp.visible) return;
+  const p = sp.position, t = raioCaixa(o, d, p.x - 0.4, p.x + 0.4, p.y, p.y + 2, p.z - 0.4, p.z + 0.4);
+  if (t >= ate) return;
+  sp.userData.cab.rotation.x = 0.6;
+  sangue(o.clone().addScaledVector(d, t), 0xff4444);
+  if (!conquistas.covardia) aviso('COVARDIA!\nAtirar num boxeador...', 2000);
+  conquistar('covardia');
+}
+
+// ───────── Boxe de 2 jogadores ─────────
+// Canto azul do ringue: quem chega primeiro espera; o segundo entra e a luta começa.
+// Cada um cuida da própria vida (como no resto do jogo): o soco sai com 0,22 s de preparo (o outro vê o aviso),
+// e quem leva decide se esquivou ou defendeu na hora em que o soco chega.
+let esperandoBoxe = 0;            // id de quem está esperando no canto azul (0 = ninguém)
+function entrarBoxePvp(rival) {
+  const y = SH.boxe.y + 0.3;
+  pos.set(0, y, rival ? -24.3 : -20.9); yaw = rival ? Math.PI : 0; pitch = 0.05;
+  Object.assign(BX, { on: true, pvp: true, rival: rival || 0, hpEu: 100, hpOp: 100, est: 'guarda', tEst: T, tJab: -9, tDir: -9, tEsq: -9, ladoEsq: 0, fim: 0, avisoAte: -9, avisoLado: 0 });
+  $('boxe').hidden = false;
+  $('bxNomeOp').textContent = rival ? nome(rival).toUpperCase() : 'ESPERANDO...';
+  if (casaViva.sparring) casaViva.sparring.visible = false;
+  if (rival) { mandar({ t: 'bx', k: 'entra', para: rival }); comecarPvp(); }
+  else { mandar({ t: 'bx', k: 'espera' }); aviso('Esperando adversário no ringue\nChama alguém pra apertar E no canto azul', 3500); }
+}
+function comecarPvp() {
+  $('bxNomeOp').textContent = nome(BX.rival).toUpperCase();
+  aviso('LUTA!\nClique = jab · Direito = direto\nA / D esquiva · Espaço defende', 2500);
+  som(1200, 0.5, 0.15, 'triangle');
+}
+function socoPvp(forca, lado) {
+  if (!BX.rival || BX.fim) return;
+  const r = BX.rival;
+  mandar({ t: 'bx', k: 'prep', para: r, f: forca, l: lado });
+  setTimeout(() => { if (BX.on && BX.rival === r && !BX.fim) mandar({ t: 'bx', k: 'soco', para: r, f: forca, l: lado }); }, 220);
+  som(240, 0.06, 0.05, 'triangle');
+}
+function tratarBoxe(m) {          // mensagens t:'bx'
+  if (m.k === 'espera') { esperandoBoxe = m.id; feed(nome(m.id) + ' está esperando no ringue (boxe 2 jogadores)'); return; }
+  if (m.k === 'cancela') { if (esperandoBoxe === m.id) esperandoBoxe = 0; return; }
+  if (m.para !== meuId) { if (m.k === 'entra' && esperandoBoxe === m.para) esperandoBoxe = 0; return; }
+  if (m.k === 'entra' && BX.on && BX.pvp && !BX.rival) { BX.rival = m.id; esperandoBoxe = 0; comecarPvp(); return; }
+  if (!BX.on || !BX.pvp || m.id !== BX.rival) return;
+  if (m.k === 'prep') { BX.avisoAte = T + 0.3; BX.avisoLado = m.l; return; }
+  if (m.k === 'soco' && !BX.fim) {
+    const desviou = T - BX.tEsq < 0.45 && BX.ladoEsq === -m.l, troca = T - Math.max(BX.tJab, BX.tDir) < 0.35;
+    if (desviou) { aviso('ESQUIVOU!', 500); ruido(0.1, 4000, 0.1); mandar({ t: 'bx', k: 'errou', para: m.id }); return; }
+    const d = (m.f | 0) * (BX.bloq ? 0.25 : 1) * (troca ? 1.5 : 1);
+    BX.hpEu = Math.max(0, BX.hpEu - d);
+    $('dano').style.opacity = BX.bloq ? 0.3 : 1; setTimeout(() => $('dano').style.opacity = 0, 120);
+    tremor = Math.max(tremor, BX.bloq ? 0.05 : 0.15);
+    som(BX.bloq ? 400 : 120, 0.1, 0.3, 'square');
+    mandar({ t: 'bx', k: 'hp', para: m.id, v: Math.round(BX.hpEu), d: Math.round(d) });
+    if (BX.hpEu <= 0) { BX.fim = T; mandar({ t: 'bx', k: 'ko', para: m.id }); aviso('NOCAUTEADO POR ' + nome(m.id).toUpperCase(), 3000); ganhar(5, 'boxe'); }
+    return;
+  }
+  if (m.k === 'errou') { aviso(nome(m.id) + ' esquivou', 500); return; }
+  if (m.k === 'hp') { BX.hpOp = Math.max(0, m.v | 0); marcador(false, m.d | 0); som(170, 0.08, 0.25, 'square'); return; }
+  if (m.k === 'ko') { BX.hpOp = 0; BX.fim = T; aviso('NOCAUTE!\nVocê venceu ' + nome(m.id), 3000); [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => som(f, 0.2, 0.1, 'square'), i * 120)); ganhar(40, 'vitória no boxe'); conquistar('pvp'); return; }
+  if (m.k === 'sai') { if (!BX.fim) aviso(nome(m.id) + ' fugiu do ringue', 2000); BX.fim = T - 2.4; }
+}
+function passoBoxePvp(dt) {
+  BX.bloq = !!teclas.Space;
+  if (BX.fim) { if (T - BX.fim > 3) sairAtividade(); return; }
+  for (const [k, l] of [['KeyA', -1], ['KeyD', 1]]) {
+    if (teclas[k] && !BX['ap' + k] && T - BX.tEsq > 0.5) { BX.tEsq = T; BX.ladoEsq = l; ruido(0.08, 2000, 0.05); }
+    BX['ap' + k] = !!teclas[k];
+  }
+  if (BX.rival) {
+    if (!outros.has(BX.rival)) { aviso('O adversário saiu', 2000); BX.fim = T - 2; return; }
+    const r = outros.get(BX.rival).g.position;                // sempre de frente pro adversário
+    yaw = Math.atan2(-(r.x - pos.x), -(r.z - pos.z));
+    if (atirando && gatilho && T - BX.tJab > 0.35 && !BX.bloq) { gatilho = false; BX.tJab = T; socoPvp(7, 1); }
+    if (botaoDir && !BX.botaoD && T - BX.tDir > 0.7 && !BX.bloq) { BX.tDir = T; socoPvp(13, -1); }
+  }
+  BX.botaoD = botaoDir;
+  $('bxEu').style.width = BX.hpEu + '%'; $('bxOp').style.width = BX.hpOp + '%';
+  const vem = T < BX.avisoAte;
+  $('bxDica').textContent = !BX.rival ? 'Esperando adversário... (E sai)' : vem ? (BX.avisoLado > 0 ? 'SOCO DA DIREITA ▶ · esquive com A' : '◀ SOCO DA ESQUERDA · esquive com D') : '';
+  $('bxDica').className = vem ? 'alerta' : '';
 }
 
 // ───────── Loop ─────────
@@ -5565,7 +5741,7 @@ function quadro(agora) {
     } else { mirando = false; correndo = false; agachado = false; emote = 0; }
     eu.g.position.copy(pos);
     eu.g.rotation.y = yaw;
-    eu.pitch = pitch; eu.rec = tRec > 0; eu.ag = agachado; eu.em = atividade === 'cama' ? 4 : emote;
+    eu.pitch = pitch; eu.rec = tRec > 0; eu.ag = agachado; eu.em = atividade === 'cama' ? 4 : atividade === 'boxe' ? 5 : emote;   // 5 = guarda de boxe
     eu.st = morto ? 4 : voo ? 3 : atividade || cutscene ? 0 : !noChao ? 3 : T - tSlide < 0.7 ? 5 : correndo ? 2 : Math.hypot(vel.x, vel.z) > 0.8 ? 1 : 0;
     if (eu.mod && !fora) animar(eu, T);
     envio -= dt;
