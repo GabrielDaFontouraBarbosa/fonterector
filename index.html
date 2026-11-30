@@ -298,12 +298,13 @@
     <div class="status"><span>⎇ main</span><span id="pcLing"></span><span>UTF-8</span><span>Esc fecha</span><span>Fonterector ✓</span></div>
   </div>
 </div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<!-- as bibliotecas vêm por /npm/ (o servidor.py busca no jsDelivr): dentro do Discord a página não pode sair do próprio endereço -->
+<script src="/npm/three@0.128.0/build/three.min.js"></script>
 <!-- carregadores de modelo (mesma versão do three): .glb do cenário e .obj/.mtl das armas -->
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/MTLLoader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/OBJLoader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
+<script src="/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="/npm/three@0.128.0/examples/js/loaders/MTLLoader.js"></script>
+<script src="/npm/three@0.128.0/examples/js/loaders/OBJLoader.js"></script>
+<script src="/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script>
 // ───────── Ajustes ─────────
 const ARENA = 34;                       // meia-largura da sala
@@ -1298,7 +1299,8 @@ let atividade = null, tAtiv = 0, dormiu = false;
 const posAntes = new V3();
 let baseado = 0, tPuxada = -9, chapado = 0;   // puxadas que faltam · quando puxou · nível da brisa (0 a 5)
 const dashDir = new V3(), DASH_CD = 2.5;
-const nome = id => id === meuId ? 'Você' : id <= -10 ? 'Zumbi' : id < 0 ? 'Bot' + (-id) : 'J' + id;
+const nomes = new Map();          // id -> nome do Discord (quando o jogo roda como Atividade)
+const nome = id => id === meuId ? 'Você' : id <= -10 ? 'Zumbi' : id < 0 ? 'Bot' + (-id) : nomes.get(id) || 'J' + id;
 
 function nascer() {
   if (fora) return;
@@ -1631,7 +1633,8 @@ function entrar() {
   som(130, 1.2, 0.5);
   trovao(0.6);
   modoNoite(false);
-  if (sala) entrarNaSala(sala, null); else abrirSalas();    // veio por link de sala: entra direto nela
+  if (noDiscord) discordPronto.then(() => entrarNaSala(salaDiscord, 'safe'), e => { aviso('Discord: ' + e.message, 5000); entrarNaSala(salaDiscord, 'safe'); });
+  else if (sala) entrarNaSala(sala, null); else abrirSalas();    // veio por link de sala: entra direto nela
 }
 elT.addEventListener('click', () => {
   if (!naTitulo || etapa === 0) return;
@@ -1713,6 +1716,31 @@ function travarMouse() {
   if (p && p.catch) p.catch(() => {});
 }
 
+// ───────── Discord (Atividade) ─────────
+// Aberto como Atividade, o Discord põe frame_id/instance_id na URL. Aí: carrega o SDK, todo mundo
+// da mesma instância (quem entrou junto na chamada) cai na mesma sala, e o nome do Discord aparece no jogo.
+// O login troca um código por token no servidor.py (/discord/token), que é quem guarda o segredo do app.
+const noDiscord = new URLSearchParams(location.search).has('frame_id');
+let nomeDiscord = '', salaDiscord = 'DISCORD';
+const discordPronto = noDiscord ? (async () => {
+  const { client_id } = await (await fetch('/discord/config')).json();
+  if (!client_id) throw new Error('o servidor está sem o Client ID (discord.json)');
+  const { DiscordSDK } = await import('/npm/@discord/embedded-app-sdk@2.5.0/+esm');
+  const sdk = new DiscordSDK(client_id);
+  await sdk.ready();
+  let h = 0;
+  for (const ch of sdk.instanceId) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  salaDiscord = 'D' + h.toString(36).toUpperCase().slice(0, 7);
+  try {
+    const { code } = await sdk.commands.authorize({ client_id, response_type: 'code', state: '', prompt: 'none', scope: ['identify'] });
+    const r = await fetch('/discord/token', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }) });
+    const { access_token } = await r.json();
+    const { user } = await sdk.commands.authenticate({ access_token });
+    nomeDiscord = (user.global_name || user.username || '').slice(0, 16);
+  } catch (e) { console.warn('login do Discord não rolou, segue sem nome', e); }
+})() : Promise.resolve();
+discordPronto.catch(() => {});
+
 // ───────── Rede ─────────
 let ws = null, cheio = false;
 let sala = (new URLSearchParams(location.search).get('sala') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
@@ -1769,7 +1797,8 @@ function tratar(m) {
     vestir(o, PERSONAGENS[m.c] ? m.c : 1, ARMAS[m.a] ? m.a : 0);   // tolera página antiga/pacote torto
     if (!o.visto) { o.g.position.fromArray(m.p); o.visto = true; }
     o.alvo.fromArray(m.p); o.yaw = m.r; o.pitch = m.x || 0; o.rec = !!m.rc; o.ag = !!m.g; o.em = m.em | 0;
-    if (m.ov && !ovoAberto) iniciarOvo(false);                   // cheguei depois do segredo: o ovo já está lá
+    if (m.ov && !ovoAberto) iniciarOvo(false);
+    if (m.n && m.id > 0) nomes.set(m.id, String(m.n).slice(0, 16));                   // cheguei depois do segredo: o ovo já está lá
     if (m.id > 0 && m.id < meuId && m.md !== undefined) {       // quem tem id menor manda: modo, onda e vida do Fonterector
       const v = MODOS[m.md] || 'arcade';
       if (v !== modo) { modo = v; aplicarModo(); }
@@ -2412,7 +2441,7 @@ $('entrarSala').addEventListener('click', () => {
 function entrarNaSala(cod, modoInicial) {
   sala = cod.slice(0, 8);
   modoPendente = modoInicial;
-  try { history.replaceState(null, '', '?sala=' + sala); } catch (e) {}   // o endereço da barra vira o link da sala
+  if (!noDiscord) try { history.replaceState(null, '', '?sala=' + sala); } catch (e) {}   // o endereço da barra vira o link da sala
   $('salas').hidden = true;
   conectar();
   abrirLoadout();
@@ -3775,8 +3804,8 @@ const texCoracao = texCanvas(64, 64, g => {
 // estáticos, que é o que um meme precisa. O código roda num Worker separado: loop infinito
 // não trava o jogo, só leva timeout.
 const LIBS_PC = {
-  python: ['https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js', 'https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js'],
-  lua: ['https://cdn.jsdelivr.net/npm/fengari-web@0.1.4/dist/fengari-web.js'],
+  python: [location.origin + '/npm/skulpt@1.2.0/dist/skulpt.min.js', location.origin + '/npm/skulpt@1.2.0/dist/skulpt-stdlib.js'],   // endereço completo: o Worker nasce de um blob:
+  lua: [location.origin + '/npm/fengari-web@0.1.4/dist/fengari-web.js'],
   java: [],
 };
 const LINGS = { py: ['python', 'Python', 'python3 meme.py'], lua: ['lua', 'Lua', 'lua meme.lua'], java: ['java', 'Java', 'javac Meme.java && java Meme'] };
@@ -4198,7 +4227,7 @@ function quadro(agora) {
       envio = 0.05;
       mandar({ t: 'p', p: arr(pos, 2), r: +yaw.toFixed(2), x: +pitch.toFixed(2), m: fora ? 2 : morto ? 1 : 0, k: abates,
                c: escolha.c, a: armaIdx(), s: eu.st, rc: tRec > 0 ? 1 : 0, g: agachado ? 1 : 0,
-               em: eu.em, md: MODOS.indexOf(modo), on: ondaN, bv: baseVida, ov: ovoAberto ? 1 : 0 });
+               em: eu.em, md: MODOS.indexOf(modo), on: ondaN, bv: baseVida, ov: ovoAberto ? 1 : 0, n: nomeDiscord && tique % 20 === 0 ? nomeDiscord : undefined });
       tique++;
       for (const [id, o] of outros)      // zumbis mandam posição 3x mais devagar (são muitos); os caídos, quase nunca
         if (o.bot && (!o.bot.zumbi || (tique % 3 === 0 && (!o.fora || tique % 30 === 0))))
