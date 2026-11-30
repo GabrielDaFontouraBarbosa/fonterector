@@ -23,6 +23,7 @@ Jogo do Gabriel com os amigos. Tudo em português (código, comentários, textos
 ## Cuidados
 
 - O repositório é **público**. As fotos de rosto (`victor.jpg`, `rezener.jpg`, `gabriel.jpg`, de pessoas reais) e `cloudflared/` ficam fora do git de propósito. O servidor só entrega as fotos da lista `FOTOS`.
+- Modelos dos amigos em `assets/amigos/*.glb` (Fonterector robô, Rezener, Gabriel Font): texturas com rosto e corpo de gente real, então **fora do git** como as fotos. Carregam por cima do boneco de sempre e são mexidos pelo `animarCaixas` (`criarModeloAmigo`, `juntaAmigo`). Gabriel Font é a classe 8 (F: grito punk).
 - A classe Fonterector só destranca pelo segredo do PC da Safe House (`SENHA_ROBO`, está no código da página). É trava de brincadeira, não segurança.
 - Victor Gomes é secreto: libera no desafio do PC (`verificarDesafio`: imprimir VICTOR GOMES, com animação de binário). Kit: botão direito parry (`refletir`), Espaço na parede wall jump, X ultimate (ondas de ar, `moverOndas`).
 - A Safe House tem dois andares: o chão de cima fica em y 3,6. Pontos de interação (`SH`) com `y` só pegam no andar certo.
