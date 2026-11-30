@@ -2184,6 +2184,16 @@ function abertura7() {
   depois(t2 + 5200, () => { legenda7(''); estatica7(700); trovao(0.8); });
   depois(t2 + 5600, ficarPronto);
 }
+// No título ele fica duro, de pé, braços caídos ao lado do corpo (como animatrônico desligado)
+function posturaParado(e) {
+  const u = e.mod && e.mod.userData;
+  if (!u || u.esq) return;                                 // (boneco de esqueleto já fica no Idle)
+  if (u.armaG) u.armaG.visible = false;
+  u.bracos.forEach(b => { b.omb.rotation.set(0.03, 0, 0); b.cot.rotation.x = 0.06; });
+  u.pernas.forEach(p => p.rotation.x = 0); u.joelhos.forEach(j => j.rotation.x = 0);
+  u.tronco.rotation.set(0, 0, 0);
+  if (u.corpo) u.corpo.position.set(0, 0, 0);
+}
 // O Fonterector da tela de título: parado, respirando, e de vez em quando o pescoço estala de um lado pro outro
 const pescoco = { prox: 0, ate: 0, troca: 0, lado: 1, ang: 0 };
 function torcerPescoco(e) {
@@ -6217,10 +6227,19 @@ function quadro(agora) {
   if (naTitulo) {                       // Ato 7: câmera de segurança no escuro, uma lâmpada fraca piscando
     const titulo = cena7.fase === 'titulo';
     // no título o Fonterector fica à direita da tela (o menu ocupa a esquerda), bem de perto
-    const alvoX = titulo ? -0.85 : 0, perto = titulo ? 2.9 : 3.6 - Math.min(1, (performance.now() - tIntro) / 14000) * 0.8;
-    camera.position.set(alvoX + Math.sin(agora / 5200) * 0.08, 3.85 + Math.sin(agora / 3700) * 0.04, perto);
-    camera.lookAt(alvoX, 3.55, 0);
-    fov = titulo ? 46 : 50;
+    if (titulo) {                                                              // close na cara do Fonterector (fica à direita; o menu, à esquerda)
+      const u = heroiFonte.mod && heroiFonte.mod.userData, cab = u && u.cabeca && (u.cabeca.no || u.cabeca);
+      if (cab && cab.getWorldPosition) cab.getWorldPosition(tmpD); else tmpD.set(0, 4, 0);
+      if (cab && u.amigo) tmpD.y += 0.12;                                      // a peça Head fica no pescoço: mira um pouco acima, no rosto
+      camera.position.set(tmpD.x - 0.42 + Math.sin(agora / 5200) * 0.02, tmpD.y + 0.02 + Math.sin(agora / 3700) * 0.01, tmpD.z + 1.45);
+      camera.lookAt(tmpD.x - 0.42, tmpD.y - 0.02, tmpD.z);
+      fov = 38;
+    } else {
+      const perto = 3.6 - Math.min(1, (performance.now() - tIntro) / 14000) * 0.8;
+      camera.position.set(Math.sin(agora / 5200) * 0.08, 3.85 + Math.sin(agora / 3700) * 0.04, perto);
+      camera.lookAt(0, 3.55, 0);
+      fov = 50;
+    }
     clarao *= Math.exp(-7 * dt);
     // lâmpada: quase sempre fraca, de vez em quando falha
     const falha = Math.random() < 0.035 ? 0.15 : 1, pisca = (0.85 + Math.sin(T * 17) * 0.08 + Math.sin(T * 43) * 0.05) * falha;
@@ -6230,7 +6249,7 @@ function quadro(agora) {
     fogo.intensity = 2.4 * pisca;
     fogo.position.set(0.6, 6.2, 2.2);                                          // de cima e da frente, como lâmpada de corredor
     for (const h of herois) if (h.g.visible) animar(h, T);
-    if (titulo) { torcerPescoco(heroiFonte); if (heroiFonte.mod && heroiFonte.mod.userData.armaG) heroiFonte.mod.userData.armaG.visible = false; }   // no título ele fica de mão vazia
+    if (titulo) { posturaParado(heroiFonte); torcerPescoco(heroiFonte); }    // parado, braços pra baixo, mão vazia; só o pescoço se mexe
     animarFogo(dt);
     fogo.intensity = 2.4 * pisca;                                              // o fogo do ato antigo não manda mais na luz
   } else if (fora) {                    // loadout: boneco girando no bloco central
