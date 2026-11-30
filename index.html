@@ -144,6 +144,7 @@
   #pc .tbarra small{opacity:.7;margin-left:4px}
   #pcSaida{flex:1;margin:0;padding:4px 12px;overflow:auto;font:13px/18px "Cascadia Code",Consolas,monospace;color:#ccc;white-space:pre-wrap}
   #pcSaida .cmd{color:#3794ff}#pcSaida .erro{color:#f48771}#pcSaida .ok{color:#89d185}#pcSaida .dim{color:#6e7681}
+  #pc .janela{position:relative} #pc .binario{position:absolute;inset:0;z-index:3;pointer-events:none;border-radius:8px}
   #pc .status{display:flex;gap:16px;height:22px;align-items:center;padding:0 10px;background:#007acc;color:#fff;font-size:12px}
   #pc .status span:last-child{margin-left:auto}
 
@@ -312,6 +313,7 @@
   <button class="op" data-a="classe">Trocar de classe</button>
   <button class="op" data-a="reiniciar">Reiniciar partida</button>
   <button class="op" data-a="modo" id="bModo"></button>
+  <button class="op" data-a="chefe" id="bChefe">🤖 Invocar o chefão Fonterector</button>
   <button class="op" data-a="conquistas">🏆 Conquistas</button>
   <button class="op" data-a="link">Copiar link da sala</button>
   <div class="dica">Emotes: T aceno · G passinho do Jamal · H senta (mexeu, parou)<br>Safe House: E perto da cama, sinuca, alvo, mesa dos dados ou da mesinha da sala</div>
@@ -363,10 +365,11 @@
           <p id="pcLojaMsg" style="color:#f0c674"></p>
           <p style="font-size:11px">Moedas: dardos, sinuca, bolar, dados, boxe, carinho no gato...</p>
         </section>
-        <section data-painel="desafio" hidden><h5>DESAFIO · FIZZBUZZ DO FONTERECTOR</h5>
-          <p>Imprima os números de <b>1 a 30</b>, um por linha. Mas:</p>
-          <p>múltiplo de 3 → <b>Fonte</b><br>múltiplo de 5 → <b>Rector</b><br>múltiplo dos dois → <b>Fonterector</b></p>
-          <p>Qualquer linguagem (tem um <i>desafio.py</i> pronto pra começar). Abra o arquivo e clique em Verificar.</p>
+        <section data-painel="desafio" hidden><h5>DESAFIO · INVOQUE O VICTOR</h5>
+          <p>Faça o programa imprimir exatamente:</p>
+          <p><b style="color:#ce9178;font-family:monospace">VICTOR GOMES</b></p>
+          <p>Qualquer linguagem. Tem um <i>desafio.py</i> pronto: abra, troque o texto e clique em Verificar.</p>
+          <p style="font-size:11px">Dica: em Python é <code>print("...")</code>, em Lua <code>print("...")</code>, em Java <code>System.out.println("...")</code>.</p>
           <p style="color:#c586c0">Prêmio: libera o Victor Gomes.</p>
           <button id="pcVerificar" class="azul" style="margin:6px 14px">Verificar</button>
           <p id="pcDesMsg"></p>
@@ -2206,6 +2209,7 @@ function tratar(m) {
   if (m.t === 'reiniciar') { reiniciar(); return; }
   if (m.t === 'chefe') { aviso('ONDA ' + ondaN + '\nO FONTERECTOR ACORDOU', 3500); som(55, 2, 0.5, 'sawtooth'); tremor = 0.5; return; }
   if (m.t === 'basecaiu') { aviso('O FONTERECTOR CAIU\nVocês chegaram até a onda ' + (m.n | 0), 5000); return; }
+  if (m.t === 'querchefe') { if (souHost() && modo === 'ondas') invocarChefe(); return; }
   if (m.t === 'querbot') { if (souHost()) mudarBots(m.d); return; }
   if (m.t === 'oi') {
     meuId = m.id;
@@ -2927,6 +2931,7 @@ function abrirMenu() {
   if (fora || naTitulo) return;
   $('menuSala').textContent = 'SALA ' + sala + '  ·  ' + NOME_MODO[modo];
   $('bModo').textContent = 'Trocar modo para: ' + NOME_MODO[proxModo()];
+  $('bChefe').hidden = modo !== 'ondas';                  // o chefão é do modo Defender
   $('menu').hidden = false;
   atirando = false;
 }
@@ -2934,6 +2939,7 @@ $('menu').addEventListener('click', e => {
   const a = e.target.dataset.a;
   if (!a) return;
   if (a === 'conquistas') { abrirConquistas(); return; }
+  if (a === 'chefe') { if (modo === 'ondas') { if (souHost()) invocarChefe(); else mandar({ t: 'querchefe' }); } $('menu').hidden = true; travarMouse(); return; }
   if (a === 'link') {
     if (navigator.clipboard) navigator.clipboard.writeText(location.href).then(() => e.target.textContent = 'Link copiado!', () => {});
     return;
@@ -4357,12 +4363,10 @@ const LIBS_PC = {
 };
 const LINGS = { py: ['python', 'Python', 'python3 meme.py'], lua: ['lua', 'Lua', 'lua meme.lua'], java: ['java', 'Java', 'javac Meme.java && java Meme'] };
 const ARQUIVOS_PADRAO = {
-  'desafio.py': `# DESAFIO: imprima de 1 a 30, um por linha.
-# Múltiplo de 3 -> Fonte, de 5 -> Rector, dos dois -> Fonterector.
-# Termine e clique em Verificar na aba do troféu. Prêmio: Victor Gomes.
+  'desafio.py': `# DESAFIO: faça o PC imprimir VICTOR GOMES
+# Troque o texto entre as aspas e clique em Verificar (aba do troféu).
 
-for n in range(1, 31):
-    print(n)   # isso aqui ainda tá errado ;)
+print("troque isso aqui")
 `,
   'meme.py': `# meme.py: aperte Ctrl+Enter (ou o botão ▶) pra rodar
 import random
@@ -4498,6 +4502,7 @@ const pc = { atual: 'meme.py', arquivos: null, painel: 'arquivos', trab: null, u
 try { pc.arquivos = JSON.parse(localStorage.getItem('fonterector-pc') || 'null'); } catch (e) {}
 if (!pc.arquivos || typeof pc.arquivos !== 'object') pc.arquivos = {};
 for (const k in ARQUIVOS_PADRAO) if (typeof pc.arquivos[k] !== 'string') pc.arquivos[k] = ARQUIVOS_PADRAO[k];
+if (/Múltiplo de 3/.test(pc.arquivos['desafio.py'])) pc.arquivos['desafio.py'] = ARQUIVOS_PADRAO['desafio.py'];   // troca o desafio antigo (FizzBuzz)
 const lingDe = nome => LINGS[nome.split('.').pop().toLowerCase()] || LINGS.py;
 function salvarPC() { try { localStorage.setItem('fonterector-pc', JSON.stringify(pc.arquivos)); } catch (e) {} }
 function abrirPC() {
@@ -4912,6 +4917,12 @@ function nascerChefe() {
   z.morto = false; z.fora = false;
   mandar({ t: 'chefe' }); tratar({ t: 'chefe' });
 }
+function invocarChefe() {         // pelo menu: chama o chefão agora (se ele não estiver de pé)
+  const o = outros.get(ID_CHEFE);
+  if (o && !o.fora && !o.morto) return;
+  if (!onda.n) { onda.n = 1; ondaN = 1; onda.pausa = 5; hud(); }
+  nascerChefe();
+}
 function pensarChefe(id, o, dt) {
   const b = o.bot;
   if (o.fora) return;
@@ -5288,13 +5299,50 @@ function hudVictor(dt) {
 
 // ───────── Desafio do PC: FizzBuzz do Fonterector (libera o Victor Gomes) ─────────
 const esperadoDesafio = () => Array.from({ length: 30 }, (_, i) => { const n = i + 1; return n % 15 === 0 ? 'Fonterector' : n % 3 === 0 ? 'Fonte' : n % 5 === 0 ? 'Rector' : String(n); });
+// Animação quando passa: chuva de binário tomando a janela do PC e o aviso digitado letra por letra
+function animacaoVictorPC() {
+  const jan = document.querySelector('#pc .janela'), cv = document.createElement('canvas');
+  cv.className = 'binario'; jan.append(cv);
+  const r = jan.getBoundingClientRect(); cv.width = r.width; cv.height = r.height;
+  const g = cv.getContext('2d'), col = Math.floor(cv.width / 14), gotas = Array.from({ length: col }, () => Math.random() * -40);
+  const MSG = ['> ACESSO CONCEDIDO', '> carregando katana.exe ......... OK', '> parry.dll ...................... OK', '', 'VICTOR GOMES', 'DESBLOQUEADO'];
+  const t0 = performance.now();
+  [440, 554, 659, 880, 1109].forEach((f, i) => setTimeout(() => som(f, 0.12, 0.06, 'square'), 300 + i * 120));
+  const quadro = agora => {
+    const t = (agora - t0) / 1000;
+    g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(0, 0, cv.width, cv.height);
+    g.font = '700 14px monospace';
+    gotas.forEach((y, i) => {                              // colunas de 0 e 1 caindo
+      g.fillStyle = Math.random() < 0.05 ? '#d1fae5' : '#22c55e';
+      g.fillText(Math.random() < 0.5 ? '0' : '1', i * 14, y * 16);
+      gotas[i] = y * 16 > cv.height && Math.random() < 0.03 ? 0 : y + 1;
+    });
+    if (t > 1.2) {                                         // o recado aparece digitando
+      const n = Math.floor((t - 1.2) * 28);
+      g.fillStyle = 'rgba(0,0,0,0.75)'; g.fillRect(cv.width * 0.1, cv.height * 0.28, cv.width * 0.8, cv.height * 0.44);
+      let feito = 0;
+      MSG.forEach((linha, i) => {
+        const vis = linha.slice(0, Math.max(0, n - feito)); feito += linha.length + 2;
+        const grande = i >= 4;
+        g.font = grande ? '900 ' + Math.round(cv.width / 16) + 'px monospace' : '700 15px monospace';
+        g.fillStyle = grande ? (Math.floor(t * 4) % 2 ? '#a5f3fc' : '#ffffff') : '#86efac';
+        g.textAlign = grande ? 'center' : 'left';
+        g.fillText(vis, grande ? cv.width / 2 : cv.width * 0.14, cv.height * 0.36 + i * (grande ? cv.width / 15 : 22) + (grande ? 20 : 0));
+      });
+      g.textAlign = 'left';
+    }
+    if (t < 6) requestAnimationFrame(quadro); else { cv.style.transition = 'opacity .6s'; cv.style.opacity = 0; setTimeout(() => cv.remove(), 700); }
+  };
+  requestAnimationFrame(quadro);
+}
 function verificarDesafio() {
   $('pcDesMsg').textContent = 'rodando ' + pc.atual + '…';
   rodarPC((saida, erro) => {
     if (saida === null) { $('pcDesMsg').textContent = 'Demorou demais. Tem loop infinito aí?'; return; }
-    const linhas = saida.split('\n').map(l => l.trim()).filter(Boolean), esp = esperadoDesafio();
-    const errada = esp.findIndex((l, i) => linhas[i] !== l);
-    if (!erro && errada < 0 && linhas.length === 30) {
+    const linhas = saida.split('\n').map(l => l.trim()).filter(Boolean);
+    const passou = linhas.some(l => l.toUpperCase() === 'VICTOR GOMES');
+    if (!erro && passou) {
+      animacaoVictorPC();
       $('pcDesMsg').textContent = 'PASSOU! O Victor Gomes foi liberado no loadout.';
       if (!victorLiberado) {
         victorLiberado = true;
@@ -5305,8 +5353,7 @@ function verificarDesafio() {
         setTimeout(() => aviso('VICTOR GOMES DESBLOQUEADO\nKatana, parry, wall jump e ultimate', 4000), 300);
       }
     } else if (erro) $('pcDesMsg').textContent = 'Deu erro antes de terminar. Arruma e tenta de novo.';
-    else if (errada >= 0) $('pcDesMsg').textContent = 'Linha ' + (errada + 1) + ': esperava "' + esp[errada] + '", saiu "' + (linhas[errada] ?? '(nada)') + '".';
-    else $('pcDesMsg').textContent = 'Saíram ' + linhas.length + ' linhas, eram 30.';
+    else $('pcDesMsg').textContent = linhas.length ? 'Saiu "' + linhas[0].slice(0, 40) + '". Era pra sair VICTOR GOMES.' : 'Não saiu nada. Faltou o print?';
   });
 }
 
@@ -5553,7 +5600,7 @@ function entrarBoxe() {
   if (casaViva.sparring) casaViva.sparring.visible = true;
   Object.assign(BX, { on: true, pvp: false, hpEu: 100, hpOp: 100, est: 'guarda', tEst: T, dur: 1.4, lado: 1, tJab: -9, tDir: -9, tEsq: -9, ladoEsq: 0, fim: 0, combo: 0 });
   $('boxe').hidden = false;
-  aviso('SPARRING!\nWASD anda · Clique = jab · Direito = direto\nShift + A/D esquiva · Espaço defende', 3000);
+  aviso('SPARRING!\nWASD anda · Clique = jab · Direito = direto\nShift esquiva · Espaço defende', 3000);
   som(1200, 0.5, 0.15, 'triangle');                         // gongo
 }
 function sairBoxe() {
@@ -5573,6 +5620,16 @@ function andarNoRingue(dt, alvo) {
   if (Math.hypot(alvo.x - pos.x, alvo.z - pos.z) < 0.8) { pos.x -= fx * 0.02; pos.z -= fz * 0.02; }    // não atravessa o outro
 }
 const ALCANCE_SOCO = 1.9;
+// Esquiva: aperta Shift. Vai pro lado do A/D que você estiver segurando; sem nenhum, vai pro lado seguro.
+// Vale por 0,6 s, então dá pra reagir ao aviso com folga.
+function lerEsquiva(ladoSeguro) {
+  const sh = !!(teclas.ShiftLeft || teclas.ShiftRight);
+  if (sh && !BX.apSh && T - BX.tEsq > 0.45) {
+    BX.tEsq = T; BX.ladoEsq = teclas.KeyA ? -1 : teclas.KeyD ? 1 : ladoSeguro;
+    ruido(0.08, 2000, 0.05);
+  }
+  BX.apSh = sh;
+}
 function passoBoxe(dt) {
   const sp = casaViva.sparring, u = sp.userData, t = T - BX.tEst;
   BX.bloq = !!teclas.Space;
@@ -5582,10 +5639,7 @@ function passoBoxe(dt) {
     return;
   }
   // esquiva: A ou D (uma por aperto)
-  for (const [k, l] of [['KeyA', -1], ['KeyD', 1]]) {
-    if ((teclas.ShiftLeft || teclas.ShiftRight) && teclas[k] && !BX['ap' + k] && T - BX.tEsq > 0.5) { BX.tEsq = T; BX.ladoEsq = l; ruido(0.08, 2000, 0.05); }
-    BX['ap' + k] = !!teclas[k];
-  }
+  lerEsquiva(BX.est === 'prepara' ? -BX.lado : 1);
   // meus socos
   if (!BX.fim) andarNoRingue(dt, sp.position);
   const dist = Math.hypot(sp.position.x - pos.x, sp.position.z - pos.z);
@@ -5609,7 +5663,7 @@ function passoBoxe(dt) {
     if (BX.est === 'guarda') { BX.est = 'prepara'; BX.lado = Math.random() < 0.5 ? -1 : 1; BX.dur = Math.max(0.28, 0.55 - BX.combo * 0.03); som(300, 0.1, 0.04, 'triangle'); }
     else if (BX.est === 'prepara') {
       BX.est = 'soco'; BX.dur = 0.16;
-      const desviou = T - BX.tEsq < 0.45 && BX.ladoEsq === -BX.lado;   // esquivou pro lado certo
+      const desviou = T - BX.tEsq < 0.6;                                // esquivou a tempo
       if (desviou) { aviso('ESQUIVOU!', 500); ruido(0.1, 4000, 0.1); BX.combo++; }
       else if (dist > ALCANCE_SOCO + 0.3) { aviso('FORA DE ALCANCE', 500); }
       else {
@@ -5640,11 +5694,11 @@ function passoBoxe(dt) {
   u.cab.rotation.x *= 0.85;
   // HUD
   $('bxEu').style.width = BX.hpEu + '%'; $('bxOp').style.width = BX.hpOp + '%';
-  $('bxDica').textContent = BX.est === 'prepara' ? (BX.lado < 0 ? '◀ SOCO DA ESQUERDA · Shift + D' : 'SOCO DA DIREITA ▶ · Shift + A') : BX.est === 'aberto' ? 'BRECHA! BATE AGORA' : '';
+  $('bxDica').textContent = BX.est === 'prepara' ? (BX.lado < 0 ? '◀ SOCO DA ESQUERDA · SHIFT!' : 'SOCO DA DIREITA ▶ · SHIFT!') : BX.est === 'aberto' ? 'BRECHA! BATE AGORA' : '';
   $('bxDica').className = BX.est === 'prepara' ? 'alerta' : BX.est === 'aberto' ? 'brecha' : '';
 }
 function cameraBoxe() {           // primeira pessoa no ringue; a esquiva joga a cabeça pro lado
-  const e = Math.max(0, 1 - (T - BX.tEsq) / 0.45), off = BX.ladoEsq * Math.sin(Math.min(1, e) * Math.PI) * 0.55;
+  const e = Math.max(0, 1 - (T - BX.tEsq) / 0.5), off = BX.ladoEsq * Math.sin(Math.min(1, e) * Math.PI) * 0.55;
   camera.position.set(pos.x + off, pos.y + OLHO - (BX.bloq ? 0.08 : 0), pos.z);
   camera.rotation.set(pitch, yaw, -off * 0.25);
   return 70;
@@ -5662,7 +5716,7 @@ const CONQUISTAS = [
   { id: 'brisa', ic: '🚀', nome: 'De Marola', desc: 'Chegar no nível máximo da brisa' },
   { id: 'nocaute', ic: '🥊', nome: 'Nocaute', desc: 'Vencer o sparring' },
   { id: 'pvp', ic: '🏆', nome: 'Rei do Ringue', desc: 'Vencer alguém no boxe de 2 jogadores' },
-  { id: 'hacker', ic: '💻', nome: 'Hacker', desc: 'Passar no desafio de código do PC' },
+  { id: 'hacker', ic: '💻', nome: 'Hacker', desc: 'Invocar o Victor Gomes pelo PC' },
   { id: 'ovo', ic: '🥚', nome: "Fonterector's Mantra", desc: 'Descobrir o segredo da fonte' },
   { id: 'praia', ic: '🏖️', nome: '...EU ENCONTREI, EU ENCONTREI!', desc: 'Pular do trampolim e chegar na praia' },
   { id: 'reze', ic: '⚰️', nome: 'Acorda, Rezener', desc: 'Abrir o caixão com a chave da praia' },
@@ -5693,7 +5747,7 @@ function mostrarConq() {          // cartão que desce no canto, um de cada vez
   el.innerHTML = '<i>' + c.ic + '</i><div><small>CONQUISTA DESBLOQUEADA</small><b>' + c.nome + '</b><span>' + c.desc + '</span></div>';
   el.className = 'vem';
   [784, 1047, 1568].forEach((f, i) => setTimeout(() => som(f, 0.18, 0.07, 'triangle'), i * 90));
-  setTimeout(() => { el.className = ''; setTimeout(() => { filaConq.shift(); mostrarConq(); }, 450); }, 3200);
+  setTimeout(() => { el.className = ''; setTimeout(() => { filaConq.shift(); mostrarConq(); }, 450); }, 6500);
 }
 function abrirConquistas() {
   const n = CONQUISTAS.filter(c => conquistas[c.id]).length;
@@ -5734,7 +5788,7 @@ function entrarBoxePvp(rival) {
 }
 function comecarPvp() {
   $('bxNomeOp').textContent = nome(BX.rival).toUpperCase();
-  aviso('LUTA!\nWASD anda · Clique = jab · Direito = direto\nShift + A/D esquiva · Espaço defende', 2500);
+  aviso('LUTA!\nWASD anda · Clique = jab · Direito = direto\nShift esquiva · Espaço defende', 2500);
   som(1200, 0.5, 0.15, 'triangle');
 }
 function socoPvp(forca, lado) {
@@ -5752,7 +5806,7 @@ function tratarBoxe(m) {          // mensagens t:'bx'
   if (!BX.on || !BX.pvp || m.id !== BX.rival) return;
   if (m.k === 'prep') { BX.avisoAte = T + 0.3; BX.avisoLado = m.l; return; }
   if (m.k === 'soco' && !BX.fim) {
-    const desviou = T - BX.tEsq < 0.45 && BX.ladoEsq === -m.l, troca = T - Math.max(BX.tJab, BX.tDir) < 0.35;
+    const desviou = T - BX.tEsq < 0.6, troca = T - Math.max(BX.tJab, BX.tDir) < 0.35;
     const at = outros.get(m.id), longe = at && Math.hypot(at.g.position.x - pos.x, at.g.position.z - pos.z) > ALCANCE_SOCO + 0.3;
     if (longe) { mandar({ t: 'bx', k: 'errou', para: m.id }); return; }    // saiu de alcance a tempo
     if (desviou) { aviso('ESQUIVOU!', 500); ruido(0.1, 4000, 0.1); mandar({ t: 'bx', k: 'errou', para: m.id }); return; }
@@ -5773,10 +5827,7 @@ function tratarBoxe(m) {          // mensagens t:'bx'
 function passoBoxePvp(dt) {
   BX.bloq = !!teclas.Space;
   if (BX.fim) { if (T - BX.fim > 3) sairAtividade(); return; }
-  for (const [k, l] of [['KeyA', -1], ['KeyD', 1]]) {
-    if ((teclas.ShiftLeft || teclas.ShiftRight) && teclas[k] && !BX['ap' + k] && T - BX.tEsq > 0.5) { BX.tEsq = T; BX.ladoEsq = l; ruido(0.08, 2000, 0.05); }
-    BX['ap' + k] = !!teclas[k];
-  }
+  lerEsquiva(T < BX.avisoAte ? -BX.avisoLado : 1);
   if (BX.rival) {
     if (!outros.has(BX.rival)) { aviso('O adversário saiu', 2000); BX.fim = T - 2; return; }
     const r = outros.get(BX.rival).g.position;                // sempre de frente pro adversário
@@ -5787,7 +5838,7 @@ function passoBoxePvp(dt) {
   BX.botaoD = botaoDir;
   $('bxEu').style.width = BX.hpEu + '%'; $('bxOp').style.width = BX.hpOp + '%';
   const vem = T < BX.avisoAte;
-  $('bxDica').textContent = !BX.rival ? 'Esperando adversário... (E sai)' : vem ? (BX.avisoLado > 0 ? 'SOCO DA DIREITA ▶ · Shift + A' : '◀ SOCO DA ESQUERDA · Shift + D') : '';
+  $('bxDica').textContent = !BX.rival ? 'Esperando adversário... (E sai)' : vem ? (BX.avisoLado > 0 ? 'SOCO DA DIREITA ▶ · SHIFT!' : '◀ SOCO DA ESQUERDA · SHIFT!') : '';
   $('bxDica').className = vem ? 'alerta' : '';
 }
 
