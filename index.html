@@ -421,6 +421,7 @@ const PERSONAGENS = [
   { nome: 'Fonterector',  desc: 'Robô. Mísseis teleguiados que explodem em área', vida: 140, vel: 0.9, esc: 1.25, pele: 0x9aa7b4, calca: 0x4a5563, det: 0xd4a017, extra: 'robo', camisa: 0x6b7a8c, arma: 8, trancado: true },
   { nome: 'Felipe Smite Lime', desc: 'Deus do trovão: raio que pula de inimigo em inimigo', vida: 115, vel: 1, esc: 1.08, pele: 0xe0b48f, calca: 0xe9e2cf, det: 0xd4a017, extra: 'zeus', camisa: 0xf4f1e8, arma: 10 },
   { nome: 'Rezener', desc: 'F: bomba teleguiada · 3 abates seguidos sem morrer: vira REZENADES', vida: 110, vel: 1, esc: 1.05, pele: 0xd6a27c, calca: 0x1f2937, det: 0x111827, extra: 'reze', camisa: 0x3f3f46, acorda: true },   // índice 7: NPC da Safe House, não aparece no loadout
+  { nome: 'Gabriel Font', desc: 'O vocalista. F: grito punk que derruba e empurra quem estiver na frente', vida: 105, vel: 1.05, esc: 1, pele: 0xc58e68, calca: 0x18181b, det: 0x27272a, extra: 'gabriel', camisa: 0x111111 },   // índice 8
 ];
 const SENHA_ROBO = '5656';      // fica no código da página: é trava de brincadeira, não segurança
 // slot 0 = primária, 1 = secundária. cad = s entre tiros · rec = s de recarga
@@ -960,8 +961,8 @@ const ROSTO_GABRIEL = rostoFoto('gabriel.jpg', '#c58e68', '#140d09', false);
 function criarModeloCaixas(ci, cor) {
   // Corpo humano low-poly (~1,98 m): cilindros facetados afunilados e cabeça de icosaedro.
   // Juntas que animam: quadril, joelhos, tronco, cabeça, ombros e cotovelos.
-  const c = PERSONAGENS[ci], e = c.esc, vic = c.extra === 'victor' || c.extra === 'reze';
-  const matFoto = c.extra === 'reze' ? ROSTO_REZENER.mat : matCabecaVic;
+  const c = PERSONAGENS[ci], e = c.esc, vic = c.extra === 'victor' || c.extra === 'reze' || c.extra === 'gabriel';
+  const matFoto = c.extra === 'reze' ? ROSTO_REZENER.mat : c.extra === 'gabriel' ? ROSTO_GABRIEL.mat : matCabecaVic;
   const mCam = M(c.camisa || cor), mCalca = M(c.calca), mPele = M(c.pele), mDet = M(c.det), mEsc = M(0x241c18);
   const cil = (rt, rb, h, mat, y, sz) => {
     const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, 7), mat);
@@ -1072,6 +1073,11 @@ function criarModeloCaixas(ci, cor) {
     const mOlho = new THREE.MeshBasicMaterial({ color: 0xff2a2a });                                         // olhos acesos
     cabeca.add(cx(0.045, 0.04, 0.02, mOlho, -0.055, 0.15, -0.136), cx(0.045, 0.04, 0.02, mOlho, 0.055, 0.15, -0.136));
     tronco.add(cx(0.12, 0.1, 0.03, M(0x5c1a1a), 0.06 * e, 0.45, -0.15));                                    // ferida no peito
+  } else if (c.extra === 'gabriel') {                                                                      // Gabriel Font: cabelão e jaqueta
+    cabeca.children.slice(1, 4).forEach(m => cabeca.remove(m));
+    const mCab = M(0x140d09);
+    cabeca.add(cx(0.32, 0.07, 0.3, mCab, 0, 0.3, 0.02), cx(0.32, 0.5, 0.1, mCab, 0, 0.05, 0.15), cx(0.06, 0.42, 0.26, mCab, -0.16, 0.08, 0.04), cx(0.06, 0.42, 0.26, mCab, 0.16, 0.08, 0.04));
+    tronco.add(cx(0.4 * e, 0.36, 0.26 * e, M(0x27272a), 0, 0.46, 0));                                       // jaqueta jeans escura
   } else if (c.extra === 'reze') {                                                                         // Rezener: careca, a foto é o rosto
     cabeca.children.slice(1, 4).forEach(m => cabeca.remove(m));
     tronco.add(cx(0.3 * e, 0.06, 0.2 * e, M(0x111827), 0, 0.62, -0.02));                                    // gola da camisa
@@ -1352,6 +1358,8 @@ if (gltf && THREE.SkeletonUtils) gltf.load('assets/boneco/ual.glb', g => {
 }, undefined, () => {});
 
 function criarModelo(ci, cor) {
+  const amigo = amigos[PERSONAGENS[ci].extra];
+  if (amigo) return criarModeloAmigo(ci, cor, amigo);      // modelo próprio do personagem (assets/amigos)
   if (!boneco) return criarModeloCaixas(ci, cor);
   const c = PERSONAGENS[ci], robo = c.extra === 'robo', raiz = new THREE.Group();
   const corpo = THREE.SkeletonUtils.clone(boneco.cena), larg = 0.8 + 0.2 * c.esc;
@@ -1479,6 +1487,71 @@ function animar(e, t) {
   }
   u.mixer.update(u.acc);
   u.acc = 0;
+}
+
+// ───────── Modelos dos amigos (assets/amigos/*.glb, fora do git) ─────────
+// Bonecos feitos pros personagens (Fonterector robô, Rezener, Gabriel Font). Cada parte do corpo é uma peça
+// com nome de articulação (Hips, Spine, Head, Thigh/Shin, UpperArm/Forearm/Hand .L/.R). Em vez da animação
+// de andar que vem no arquivo, as peças são mexidas pelo mesmo sistema de poses dos bonecos de caixa
+// (animarCaixas), então ganham todas as poses do jogo. As texturas têm rosto e corpo de gente de verdade:
+// os arquivos ficam só no PC de quem hospeda; sem eles, vale o boneco de sempre.
+const MODELOS_AMIGOS = { robo: 'fonterector.glb', reze: 'rezener.glb', gabriel: 'gabriel-font.glb' };
+const amigos = {};                // extra → { cena, esc, base }
+if (gltf) for (const [extra, arq] of Object.entries(MODELOS_AMIGOS))
+  gltf.load('assets/amigos/' + arq, g => {
+    const cena = g.scene, mats = new Map();
+    cena.traverse(n => {                                   // PBR → Lambert com a mesma textura: mais leve e no tom do resto do jogo
+      if (!n.isMesh) return;
+      const m = n.material;
+      if (m.map) { m.map.encoding = THREE.LinearEncoding; m.map.needsUpdate = true; }   // o resto do jogo é linear: sem isso a textura fica escura
+      if (!mats.has(m)) mats.set(m, new THREE.MeshLambertMaterial({ map: m.map || null, color: m.map ? 0xffffff : m.color, emissive: 0x161616 }));
+      n.material = mats.get(m);
+    });
+    cena.updateMatrixWorld(true);
+    const caixa = new THREE.Box3().setFromObject(cena), altura = caixa.max.y - caixa.min.y;
+    amigos[extra] = { cena, esc: 1.97 / altura, base: -caixa.min.y };
+    for (const e of [eu, vitrine, ...herois, ...outros.values()])   // quem já estava em campo troca de boneco
+      if (e && e.mod && PERSONAGENS[e.c] && PERSONAGENS[e.c].extra === extra) { const c = e.c, a = e.a; e.c = -1; vestir(e, c, a); }
+    if (casaViva && casaViva.reze && extra === 'reze') { const r = casaViva.reze; r.c = -1; vestir(r, 7, 4); }
+  }, undefined, () => {});
+// Peça do glTF vista pelo animarCaixas. Esses modelos já olham pra -z (a frente do jogo), então os giros
+// valem direto; o objeto só dá ao animarCaixas a mesma cara das peças do boneco de caixa.
+const juntaAmigo = no => {
+  no.rotation.order = 'YXZ';
+  return { no, rotation: {
+    set x(v) { no.rotation.x = v; },
+    set(a, b, c) { no.rotation.set(a, b, c); },
+  } };
+};
+function criarModeloAmigo(ci, cor, A) {
+  const c = PERSONAGENS[ci], raiz = new THREE.Group(), corpo = new THREE.Group(), ajuste = new THREE.Group();
+  const cena = A.cena.clone(true);
+  ajuste.scale.setScalar(A.esc * (0.92 + 0.08 * c.esc)); ajuste.position.y = A.base * A.esc;
+  ajuste.add(cena); corpo.add(ajuste); raiz.add(corpo);
+  const no = {};
+  cena.traverse(n => { if (n.name && !no[n.name]) no[n.name] = n; if (n.isMesh) n.frustumCulled = false; });
+  // lado direito do boneco = +x (olhando pra -z)
+  cena.updateMatrixWorld(true);
+  const ladoX = n => { const v = new V3(); n.getWorldPosition(v); return v.x; };
+  const achar = nome => no[nome] || no[nome.replace(/\./g, '')] || no[nome.replace(/\./g, '_')];   // o GLTFLoader tira o ponto dos nomes
+  const par = nome => [achar(nome + '.R'), achar(nome + '.L')].filter(Boolean).sort((a, b) => ladoX(b) - ladoX(a));   // [direito, esquerdo]
+  const [ombD, ombE] = par('UpperArm'), [cotD, cotE] = par('Forearm'), [maoD] = par('Hand');
+  const [coxaD, coxaE] = par('Thigh'), [canD, canE] = par('Shin');
+  const armaG = new THREE.Group(), suporte = new THREE.Group();
+  suporte.scale.setScalar(1 / ajuste.scale.x);                                         // a arma no tamanho do jogo
+  suporte.add(armaG); armaG.position.set(0, -0.06, -0.02); armaG.rotation.x = -Math.PI / 2;
+  (maoD || cotD).add(suporte);
+  if (no.Microfone) no.Microfone.visible = false;          // o Gabriel Font guarda o microfone pra segurar a arma
+  const corte = new THREE.Mesh(new THREE.RingGeometry(0.7, 1.15, 24, 1, 0, Math.PI), new THREE.MeshBasicMaterial({ color: 0xbfe9ff, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }));
+  corte.visible = false; corte.rotation.x = -Math.PI / 2 + 0.35; corte.position.set(0, 1.25, -0.4);
+  raiz.add(corte);
+  raiz.userData = {
+    c, corpo, amigo: true, armaG, corte: c.arma === 6 ? corte : null,
+    pernas: [coxaE, coxaD].map(juntaAmigo), joelhos: [canE, canD].map(juntaAmigo),   // pernas: [esquerda, direita], como no boneco de caixa
+    tronco: juntaAmigo(achar('Spine')), cabeca: juntaAmigo(achar('Head')),
+    bracos: [{ omb: juntaAmigo(ombD), cot: juntaAmigo(cotD) }, { omb: juntaAmigo(ombE), cot: juntaAmigo(cotE) }],
+  };
+  return raiz;
 }
 
 // ───────── Arma em primeira pessoa ─────────
@@ -2274,6 +2347,7 @@ function tratar(m) {
     if (m.k === 'rezenades' && ps[0]) { anelCorte(ps[0], 0x38bdf8); faiscas(new V3(ps[0].x, ps[0].y + 1.5, ps[0].z), 0x7dd3fc, 30, 6); feed(nome(m.id) + ' virou REZENADES'); som(60, 1.5, 0.3 * Math.max(0, 1 - ps[0].distanceTo(pos) / 50), 'sawtooth'); }
     if (m.k === 'parry' && ps[0]) { faiscas(ps[0], 0xfff1a8, 18, 5); som(1500, 0.15, 0.12 * Math.max(0, 1 - ps[0].distanceTo(pos) / 40), 'square'); if (ps[1]) rastro(ps[0], ps[1], 9); }
     if (m.k === 'onda' && ps[0] && ps[1]) { novaOnda(ps[0], ps[1].normalize(), m.c | 0, false); o.tTiro = T; }
+    if (m.k === 'grito' && ps[0] && ps[1]) { for (let i = 0; i < 3; i++) setTimeout(() => anelCorte(new V3(ps[0].x + ps[1].x * i * 2, ps[0].y - 1.1, ps[0].z + ps[1].z * i * 2), 0xf472b6), i * 90); ruido(0.8, 2200, 0.35 * Math.max(0, 1 - ps[0].distanceTo(pos) / 40)); o.tTiro = T; }
     if (m.k === 'pisao' && ps[0]) { anelCorte(ps[0], 0xffb347); tremor = Math.max(tremor, 0.5 * Math.max(0, 1 - ps[0].distanceTo(pos) / 20)); }
     if (m.k === 'giro' && ps[0]) { anelCorte(ps[0], 0xbfe9ff); o.tTiro = T; }
     if (m.k === 'furia' && ps[0]) { marcaChao(ps[0], 0x8fd3ff, 0.6); setTimeout(() => quedaRaios(ps[0]), 600); }
@@ -2630,6 +2704,7 @@ const SKILLS = [
   { nome: 'Salva de mísseis', cd: 18 },            // Fonterector: 5 mísseis em leque
   { nome: 'Fúria de Zeus', cd: 15 },               // Felipe: chuva de raios onde você mira
   { nome: 'Bomba', cd: 10 },                       // Rezener: bomba teleguiada (o míssil do Fonterector)
+  { nome: 'Grito punk', cd: 9 },                   // Gabriel Font: onda de som em cone na frente
 ];
 let tSkill = -99, tSkillFim = -99;
 const skillAtiva = c => escolha.c === c && T < tSkillFim;
@@ -2651,9 +2726,26 @@ function usarSkill() {
   if (escolha.c === 3) giro();
   if (escolha.c === 5) salva();
   if (escolha.c === 6) furia();
+  if (escolha.c === 8) gritoPunk();
   if (escolha.c === 7) {
     const d = new V3(0, 0, -1).applyQuaternion(camera.quaternion), o = camera.position.clone().addScaledVector(d, 0.6);
     lancarMissil(o, d); som(140, 0.3, 0.3, 'sawtooth');
+  }
+}
+function gritoPunk() {            // cone de 7 m e 70° na frente: 30 de dano e empurrão forte
+  const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+  eu.tTiro = T;
+  ruido(0.9, 2200, 0.45); som(180, 0.8, 0.35, 'sawtooth'); som(360, 0.6, 0.2, 'square');
+  tremor = Math.max(tremor, 0.15);
+  const o = new V3(pos.x + fx, pos.y + 1.5, pos.z + fz);
+  for (let i = 0; i < 3; i++) setTimeout(() => anelCorte(new V3(o.x + fx * i * 2, pos.y + 0.4, o.z + fz * i * 2), 0xf472b6), i * 90);
+  mandar({ t: 'fx', k: 'grito', ps: [arr(o, 1), arr(new V3(fx, 0, fz), 2)] });
+  for (const [id, x] of outros) {
+    if (x.morto || (modo === 'ondas' && id > 0)) continue;
+    const dx = x.g.position.x - pos.x, dz = x.g.position.z - pos.z, d = Math.hypot(dx, dz) || 1;
+    if (d > 7 || (dx * fx + dz * fz) / d < 0.57) continue;
+    ferir(meuId, id, { t: 'hit', to: id, dano: 30, e: [dx / d * 14, 4, dz / d * 14] });
+    marcador(false, 30);
   }
 }
 function giro() {

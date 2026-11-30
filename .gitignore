@@ -8,6 +8,8 @@ cloudflared/
 victor.jpg
 rezener.jpg
 gabriel.jpg
+# Modelos 3D dos amigos (texturas com o rosto e o corpo de gente de verdade): só no PC de quem hospeda
+assets/amigos/
 
 # Segredo do app do Discord (Client Secret). NUNCA commitar.
 discord.json
