@@ -49,6 +49,16 @@
   #sono{position:absolute;inset:0;background:#02030a;opacity:0;transition:opacity 2.5s;display:flex;align-items:center;justify-content:center}
   #sono b{font:800 44px system-ui,sans-serif;letter-spacing:.5em;color:#c7d2fe;animation:piscar 1.4s ease-in-out infinite alternate}
   #brisa{position:absolute;inset:0;opacity:0;background:radial-gradient(transparent 35%,#22c55e55 75%,#14532dcc)}
+  #poderes{position:absolute;left:20px;bottom:46px;font:700 13px system-ui,sans-serif;text-shadow:0 1px 3px #000;line-height:1.5}
+  #chefe{position:absolute;top:44px;left:50%;transform:translateX(-50%);width:min(520px,70vw);text-align:center}
+  #chefe b{font:900 13px system-ui,sans-serif;letter-spacing:.4em;color:#fde68a;text-shadow:0 1px 4px #000}
+  #chefe div{height:12px;margin-top:4px;background:#000a;border:1px solid #d4a017;border-radius:3px;overflow:hidden}
+  #chefe i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#b91c1c,#f59e0b);transition:width .2s}
+  #lPers .op.bloq b,#lPers .op.bloq span{filter:blur(4px);opacity:.6}
+  #lPers .op.bloq{position:relative;cursor:not-allowed}
+  #lPers .op.bloq::after{content:"🔒 Desbloqueie na Safe House";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font:800 13px system-ui,sans-serif;letter-spacing:.05em;color:#fde68a;text-shadow:0 1px 4px #000}
+  .skins{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
   /* ── cutscene: faixas pretas de cinema, o resto do HUD some ── */
   #cinema i{position:absolute;left:0;right:0;height:0;background:#000;transition:height .8s}
   #cinema i:first-child{top:0} #cinema i:last-child{bottom:0}
@@ -267,6 +277,8 @@
   <div id="interagir"></div>
   <div id="jogoInfo"></div>
   <div id="cinema"><i></i><i></i></div>
+  <div id="poderes"></div>
+  <div id="chefe" hidden><b>FONTERECTOR</b><div><i></i></div></div>
 </div>
 <div id="pc" hidden>
   <div class="janela">
@@ -1301,17 +1313,38 @@ cenaVM.add(vm);
 const vmClarao = cx(0.16, 0.16, 0.05, new THREE.MeshBasicMaterial({ color: 0xffe08a }), 0, 0, 0);
 const vmAlvo = new V3();
 let vmCoice = 0;
+// Mão em primeira pessoa: manga na cor do jogador, punho e mão na cor da pele da classe, dedos fechados
+// na empunhadura e polegar por cima. A origem do grupo é a palma: é ela que se mexe na recarga.
+let vmMaoE = null, vmMag = null;
+const vmMaoEBase = new V3(), vmMagBase = new V3();
+function maoVM(x, y, z, giro) {
+  const P = PERSONAGENS[escolha.c], mManga = M(P.camisa || (eu ? eu.cor : CORES[0])), mPele = M(P.pele), mPunho = M(P.det);
+  const m = new THREE.Group();
+  m.add(cx(0.1, 0.1, 0.42, mManga, 0, -0.01, 0.27),          // antebraço (manga)
+    cx(0.105, 0.105, 0.05, mPunho, 0, -0.01, 0.07),            // punho da manga
+    cx(0.085, 0.075, 0.1, mPele, 0, 0, 0),                     // palma
+    cx(0.09, 0.035, 0.06, mPele, 0, 0.045, -0.025),            // dedos fechados por cima do cabo
+    cx(0.03, 0.03, 0.06, mPele, -0.05, 0.03, -0.01));          // polegar
+  m.position.set(x, y, z); m.rotation.y = giro;
+  return m;
+}
 function montarVM() {             // refaz ao nascer e ao trocar de arma
   while (vm.children.length) vm.remove(vm.children[0]);
   if (atividade === 'dardos' || baseado) { montarItemVM(); return; }      // na mão: dardo ou baseado (Safe House)
-  const ai = armaIdx(), A = ARMAS[ai], mBraco = M(eu ? eu.cor : CORES[0]), g = new THREE.Group();
+  const ai = armaIdx(), A = ARMAS[ai], g = new THREE.Group();
   pecasArma(g, ai);
   const longa = A.comp > 0.5 && !A.melee;     // arma longa: mão esquerda vai lá na frente
-  const bd = cx(0.1, 0.1, 0.5, mBraco, 0.05, -0.17, 0.3);
-  const be = cx(0.1, 0.1, 0.5, mBraco, longa ? -0.17 : -0.1, -0.15, longa ? -0.05 : 0.27);
-  be.rotation.y = longa ? -0.6 : -0.3;
+  const bd = maoVM(0.04, -0.12, 0.06, 0);
+  vmMaoE = maoVM(longa ? -0.03 : -0.026, longa ? -0.11 : -0.13, longa ? -0.256 : 0.031, longa ? -0.6 : -0.3);
+  vmMaoEBase.copy(vmMaoE.position);
+  vmMag = null;
+  if (!A.melee && A.balas === 1 && A.pente > 6 && !A.missil && !A.raio && !A.energia) {   // pente que sai na recarga
+    vmMag = cx(0.045, 0.13, 0.075, M(0x1f2937), 0, longa ? -0.11 : -0.12, longa ? -0.1 : 0.035);
+    vmMagBase.copy(vmMag.position);
+    vm.add(vmMag);
+  }
   vmClarao.position.set(0, 0.03, -(A.boca || A.comp - 0.08) - 0.06);
-  vm.add(g, bd, be, vmClarao);
+  vm.add(g, bd, vmMaoE, vmClarao);
   tSaque = T;
 }
 // katana em primeira pessoa: 3 poses secas por golpe, uma série pra cada golpe do combo [x, y, z, giro x, giro y]
@@ -1349,7 +1382,30 @@ function poseVM(dt) {
     if (A.energia) {                                   // pulse rifle: desce, dá um giro de 360° no próprio eixo e volta
       const p = 1 - tRec / A.rec;
       y -= 0.1 * Math.sin(p * Math.PI); rz = p * Math.PI * 2; rx = -0.2 * Math.sin(p * Math.PI);
-    } else { y -= 0.16; rx = -0.7 + (Math.floor(T * 6) % 2) * 0.12; }
+    } else {                                           // recarga em etapas: inclina, pente cai, mão busca outro, encaixa, ferrolho
+      const p = 1 - tRec / A.rec, f = (a, b) => suave((p - a) / (b - a));
+      const incl = f(0, 0.15) * (1 - f(0.86, 1));
+      rx += 0.35 * incl; rz += (A.pente <= 6 && A.balas === 1 ? 0.9 : 0.55) * incl; y -= 0.05 * incl; x -= 0.04 * incl;
+      if (p > 0.63 && p < 0.69) y += 0.015;              // tranco do encaixe
+      if (p > 0.8 && p < 0.86) z += 0.03;                // tranco do ferrolho
+      if (vmMag) {
+        const off = p < 0.35 ? 0.5 * f(0.15, 0.35) * f(0.15, 0.35) : p < 0.5 ? 0.5 : 0.3 * (1 - f(0.5, 0.65));
+        vmMag.position.set(vmMagBase.x, vmMagBase.y - off, vmMagBase.z);
+        vmMag.visible = off < 0.45;
+      }
+      if (vmMaoE) {                                      // mão esquerda: desce, volta com o pente, vai no ferrolho
+        const b = vmMaoEBase, em = vmMag ? vmMagBase : b;
+        const desce = f(0.28, 0.42) * (1 - f(0.45, 0.6)), noPente = f(0.45, 0.6) * (1 - f(0.68, 0.76)), ferrolho = f(0.72, 0.8) * (1 - f(0.86, 0.96));
+        vmMaoE.position.set(
+          b.x + (em.x - b.x) * noPente + 0.08 * ferrolho,
+          b.y - 0.3 * desce + (em.y - 0.06 - b.y) * noPente + 0.1 * ferrolho,
+          b.z + (em.z - b.z) * noPente + (0.05 - b.z) * ferrolho * 0.7 + (p > 0.8 && p < 0.86 ? 0.05 : 0));
+        if (A.balas > 1) vmMaoE.position.y = b.y - 0.1 * Math.abs(Math.sin(p * Math.PI * 6)) * incl;   // escopeta: cartucho por cartucho
+      }
+    }
+  } else {
+    if (vmMaoE) vmMaoE.position.copy(vmMaoEBase);
+    if (vmMag) { vmMag.position.copy(vmMagBase); vmMag.visible = true; }
   }
   if (tTroca > 0) y -= 0.3 * (tTroca / 0.45);
   const saque = Math.max(0, 1 - (T - tSaque) / 0.35);  // sacar: sobe de baixo, girando de lado
@@ -1432,7 +1488,10 @@ const SPAWNS_CASA = [[-10, 2], [10, 2], [0, 12], [-8, -8], [8, -8], [-8, 9], [8,
 let tChao = -9, tPulo = -9, baque = 0, tremor = 0, alvoTravado = 0;
 let liberado = false;                           // classe Fonterector destrancada neste navegador?
 try { liberado = localStorage.getItem('fonterector-robo') === '1'; } catch (e) {}
-function destrancar(i) {
+function destrancar(i) {         // o Fonterector só destranca pelo segredo da Safe House (PC do quarto)
+  return !PERSONAGENS[i].trancado || liberado;
+}
+function destrancarAntigo(i) {
   if (!PERSONAGENS[i].trancado || liberado) return true;
   if (prompt('Senha do Fonterector:') !== SENHA_ROBO) return false;
   liberado = true;
@@ -1456,7 +1515,7 @@ const posAntes = new V3();
 let baseado = 0, tPuxada = -9, chapado = 0;   // puxadas que faltam · quando puxou · nível da brisa (0 a 5)
 const dashDir = new V3(), DASH_CD = 2.5;
 const nomes = new Map();          // id -> nome do Discord (quando o jogo roda como Atividade)
-const nome = id => id === meuId ? 'Você' : id <= -10 ? 'Zumbi' : id < 0 ? 'Bot' + (-id) : nomes.get(id) || 'J' + id;
+const nome = id => id === meuId ? 'Você' : id === -40 ? 'FONTERECTOR' : id <= -10 ? 'Zumbi' : id < 0 ? 'Bot' + (-id) : nomes.get(id) || 'J' + id;
 
 function nascer() {
   if (fora) return;
@@ -1838,8 +1897,8 @@ function desenharLoadout() {
     el.innerHTML = '';
     itens.forEach(([i, it]) => {
       const b = document.createElement('button');
-      b.className = 'op' + (i === sel ? ' sel' : '');
-      b.innerHTML = '<b>' + (it.trancado && !liberado ? '🔒 ' : '') + it.nome + '</b><span>' + it.desc + '</span><span>' + texto(it) + '</span>';
+      b.className = 'op' + (i === sel ? ' sel' : '') + (it.trancado && !liberado ? ' bloq' : '');
+      b.innerHTML = '<b>' + it.nome + '</b><span>' + it.desc + '</span><span>' + texto(it) + '</span>';
       b.onclick = () => { aoEscolher(i); desenharLoadout(); };
       el.append(b);
     });
@@ -1851,6 +1910,19 @@ function desenharLoadout() {
   if (armaFixa() !== undefined) {                 // classe especial: arma travada
     lista($('lPrim'), [[armaFixa(), ARMAS[armaFixa()]]], armaFixa(), a => 'Dano ' + a.dano + ' · ' + (a.melee ? 'corpo a corpo' : a.raio ? 'raio em cadeia' : 'teleguiado, explode em área') + ' · arma fixa da classe', () => {});
     $('lSec').innerHTML = '<span style="font-size:12px;opacity:.7">Sem secundária.</span>';
+    if (ARMAS[armaFixa()].raio) {                 // Felipe: escolhe a skin do raio
+      const box = document.createElement('div');
+      box.innerHTML = '<h4 style="margin-top:14px">SKIN DO RAIO</h4><div class="skins"></div>';
+      SKINS_RAIO.forEach((sk, i) => {
+        const livre = i === 0 || skinRaioLiberada, b = document.createElement('button');
+        b.className = 'op' + ((escolha.raio | 0) === i && livre ? ' sel' : '') + (livre ? '' : ' bloq');
+        b.style.borderLeft = '4px solid #' + sk.cor.toString(16).padStart(6, '0');
+        b.innerHTML = '<b>' + (livre ? '' : '🔒 ') + sk.nome + '</b><span>' + (livre ? sk.desc : '3 dardos na mosca na Safe House (' + Math.min(3, moscas) + '/3)') + '</span>';
+        b.onclick = () => { if (!livre) return; escolha.raio = i; try { localStorage.setItem('fonterector', JSON.stringify(escolha)); } catch (e) {} desenharLoadout(); };
+        box.lastChild.append(b);
+      });
+      $('lSec').append(box);
+    }
   } else {
     lista($('lPrim'), armas(0), escolha.p, tArma, i => { escolha.p = i; vitrineArma = i; });
     lista($('lSec'), armas(1), escolha.s, tArma, i => { escolha.s = i; vitrineArma = i; });
@@ -1929,6 +2001,7 @@ function tratar(m) {
   if (m.t === 'quermodo') { if (souHost()) definirModo(MODOS.includes(m.v) ? m.v : 'arcade'); return; }
   if (m.t === 'modo') { const v = MODOS.includes(m.v) ? m.v : 'arcade'; if (v !== modo) { modo = v; aplicarModo(); } return; }
   if (m.t === 'reiniciar') { reiniciar(); return; }
+  if (m.t === 'chefe') { aviso('ONDA ' + ondaN + '\nO FONTERECTOR ACORDOU', 3500); som(55, 2, 0.5, 'sawtooth'); tremor = 0.5; return; }
   if (m.t === 'basecaiu') { aviso('O FONTERECTOR CAIU\nVocês chegaram até a onda ' + (m.n | 0), 5000); return; }
   if (m.t === 'querbot') { if (souHost()) mudarBots(m.d); return; }
   if (m.t === 'oi') {
@@ -1956,7 +2029,10 @@ function tratar(m) {
     if (o.hist.length > 20) o.hist.shift();
     o.alvo.fromArray(m.p); o.yaw = m.r; o.pitch = m.x || 0; o.rec = !!m.rc; o.ag = !!m.g; o.em = m.em | 0;
     if (m.ov && !ovoAberto) iniciarOvo(false);
-    if (m.n && m.id > 0) nomes.set(m.id, String(m.n).slice(0, 16));                   // cheguei depois do segredo: o ovo já está lá
+    if (m.n && m.id > 0) nomes.set(m.id, String(m.n).slice(0, 16));
+    const esc = Math.min(3, Math.max(0.5, +m.es || 1));               // gigante (power-up) e chefão
+    if (o.esc !== esc) { o.esc = esc; o.g.scale.setScalar(esc); }
+    if (m.hp !== undefined) o.hpChefe = m.hp;                   // cheguei depois do segredo: o ovo já está lá
     if (m.id > 0 && m.id < meuId && m.md !== undefined) {       // quem tem id menor manda: modo, onda e vida do Fonterector
       const v = MODOS[m.md] || 'arcade';
       if (v !== modo) { modo = v; aplicarModo(); }
@@ -1980,11 +2056,12 @@ function tratar(m) {
   } else if (m.t === 'boom') {
     explosaoRemota(m.mid, new V3().fromArray(m.p));
   } else if (m.t === 'raio') {
-    efeitoRaio((m.ps || []).map(p => new V3().fromArray(p)));
+    efeitoRaio((m.ps || []).map(p => new V3().fromArray(p)), m.sk);
     o.tTiro = T;
   } else if (m.t === 'fx') {
     const ps = (m.ps || []).map(p => new V3().fromArray(p));
     if (m.k === 'nevoa') ps.forEach(p => nevoa(p, 0x7c3aed));
+    if (m.k === 'pisao' && ps[0]) { anelCorte(ps[0], 0xffb347); tremor = Math.max(tremor, 0.5 * Math.max(0, 1 - ps[0].distanceTo(pos) / 20)); }
     if (m.k === 'giro' && ps[0]) { anelCorte(ps[0], 0xbfe9ff); o.tTiro = T; }
     if (m.k === 'furia' && ps[0]) { marcaChao(ps[0], 0x8fd3ff, 0.6); setTimeout(() => quedaRaios(ps[0]), 600); }
   } else if (m.t === 'skill') {
@@ -2019,6 +2096,10 @@ function tratar(m) {
     hud();
   } else if (m.t === 'hit' && (outros.get(m.to) || {}).bot) {
     danoNoBot(m.to, outros.get(m.to), m);
+  } else if (m.t === 'morri' && m.id === ID_CHEFE) {
+    aviso('CHEFE DERROTADO!\n' + nome(m.by) + ' deu o último tiro', 4000);
+    [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => som(f, 0.25, 0.1, 'square'), i * 130));
+    if (m.by === meuId) { abates++; hud(); }
   } else if (m.t === 'morri') {
     if (m.by !== meuId && m.id > -10) feed(nome(m.by) + ' ☠ ' + nome(m.id));     // zumbi morto não vai pro feed
     if (m.by === meuId) {
@@ -2150,7 +2231,7 @@ function mover(dt) {
   agachado = !!teclas.KeyC && noChao;       // segurar C (Ctrl não: Ctrl+W fecha a aba do navegador)
   mirando = botaoDir && tRec <= 0 && tTroca <= 0 && !P.dash;
   correndo = !!(teclas.ShiftLeft || teclas.ShiftRight) && a > 0 && !mirando && !atirando && noChao && !P.dash && !agachado;
-  const v = VEL * P.vel * A.mob * (agachado || mirando ? 0.5 : correndo ? 1.5 : 1) * (skillAtiva(1) ? 1.35 : 1) * (1 - 0.06 * chapado);
+  const v = VEL * P.vel * A.mob * (agachado || mirando ? 0.5 : correndo ? 1.5 : 1) * (skillAtiva(1) ? 1.35 : 1) * (1 - 0.06 * chapado) * (temPoder('vel') ? 1.7 : 1);
   let wx = fx * a - fz * l, wz = fz * a + fx * l;
   const n = Math.hypot(wx, wz) || 1;
   wx = wx / n * v; wz = wz / n * v;
@@ -2177,9 +2258,9 @@ function mover(dt) {
   }
   querDash = false;
   if (querPular) tPulo = T;                             // guarda o aperto por 0,12 s: apertou um tico antes de pousar, pula
-  if (T - tPulo < 0.12 && noChao && vel.y <= 0.5) { vel.y = PULO; tPulo = -9; tChao = -9; noChao = false; }                // um pulo por aperto: sem bunny hop
+  if (T - tPulo < 0.12 && noChao && vel.y <= 0.5) { vel.y = PULO * (temPoder('pulo') ? 1.8 : 1) * (temPoder('gig') ? 1.2 : 1); tPulo = -9; tChao = -9; noChao = false; }                // um pulo por aperto: sem bunny hop
   querPular = false;
-  vel.y -= GRAV * dt;
+  vel.y -= GRAV * (temPoder('lua') ? 0.35 : 1) * dt;
   const vy = vel.y;
   if (andar(pos, vel, dt).chao) {
     if (T - tChao > 0.25 && vy < -7) baque = Math.min(0.3, -vy * 0.02);     // pousou de uma queda: a câmera afunda
@@ -2305,8 +2386,9 @@ function lancarRaio(boca, dir, olho) {
       marcador(false, dano);
     }
   }
-  efeitoRaio(pts);
-  mandar({ t: 'raio', ps: pts.map(p => arr(p, 2)) });
+  const sk = SKINS_RAIO.indexOf(skinRaio());
+  efeitoRaio(pts, sk);
+  mandar({ t: 'raio', ps: pts.map(p => arr(p, 2)), sk });
 }
 
 // ───────── Skills (tecla F) ─────────
@@ -2417,18 +2499,20 @@ function raioCaixa(o, d, x0, x1, y0, y1, z0, z1) {
 function tracar(o, d, dono) {     // primeiro obstáculo ou boneco na linha: { t, quem, ponto, cabeca }
   let t = d.y < -1e-6 ? Math.min(150, -o.y / d.y) : 150, quem = 0, base = 0, baixo = false;
   for (const c of caixas) { const tc = raioCaixa(o, d, c.x0, c.x1, c.y0, c.y1, c.z0, c.z1); if (tc < t) t = tc; }
-  const testar = (id, p, ag) => {
-    const tb = raioCaixa(o, d, p.x - 0.45, p.x + 0.45, p.y, p.y + (ag ? 1.55 : 2), p.z - 0.45, p.z + 0.45);
-    if (tb < t) { t = tb; quem = id; base = p.y; baixo = !!ag; }
+  let escQ = 1;
+  const testar = (id, p, ag, e) => {
+    e = e || 1;
+    const tb = raioCaixa(o, d, p.x - 0.45 * e, p.x + 0.45 * e, p.y, p.y + (ag ? 1.55 : 2) * e, p.z - 0.45 * e, p.z + 0.45 * e);
+    if (tb < t) { t = tb; quem = id; base = p.y; baixo = !!ag; escQ = e; }
   };
   const deBot = dono !== meuId;
-  if (deBot && !morto) testar(meuId, pos, agachado);
+  if (deBot && !morto) testar(meuId, pos, agachado, escalaEu);
   for (const [id, x] of outros) {
     if (id === dono || x.morto || (deBot && id < 0) || (modo === 'ondas' && id > 0)) continue;   // bot não fere bot; na defesa não se fere aliado
-    testar(id, x.g.position, x.ag);
+    testar(id, x.g.position, x.ag, x.esc);
   }
   const ponto = o.clone().addScaledVector(d, t);
-  return { t, quem, ponto, cabeca: !!quem && ponto.y - base > (baixo ? 1.22 : 1.66) };
+  return { t, quem, ponto, cabeca: !!quem && ponto.y - base > (baixo ? 1.22 : 1.66) * escQ };
 }
 function ferir(dono, quem, m) {   // entrega um acerto decidido por mim (meu tiro ou de um bot meu)
   if (modo === 'safe') return;                         // Safe House: ninguém se machuca
@@ -2675,7 +2759,7 @@ cena.add(monumento);
 
 function nascerZumbi() {          // reaproveita um zumbi já caído, senão cria (até MAX_ZUMBIS)
   let z = null;
-  for (const o of outros.values()) if (o.bot && o.bot.zumbi && o.fora) { z = o; break; }
+  for (const o of outros.values()) if (o.bot && o.bot.zumbi && !o.bot.chefe && o.fora) { z = o; break; }
   if (!z) {
     let id = -10;
     while (outros.has(id)) id--;
@@ -2711,7 +2795,7 @@ function gerirOndas(dt) {
     onda.pausa -= dt;
     if (onda.pausa <= 0) {
       onda.n++; onda.faltam = 4 + onda.n * 2; onda.pausa = 5; ondaN = onda.n;
-      aviso('ONDA ' + onda.n, 2500);
+      if (onda.n % 3 === 0) nascerChefe(); else aviso('ONDA ' + onda.n, 2500);
       hud();
     }
   } else if (onda.faltam > 0 && vivos < MAX_ZUMBIS) {
@@ -2849,13 +2933,13 @@ if (gltf) gltf.load('assets/kit/bullet-foam-tip-thick.glb', g => {    // dardo d
   modeloMissil = new THREE.Group();
   modeloMissil.add(g.scene);
 }, undefined, () => {});
-function novoMissil(id, dono, o, d, alvo) {
+function novoMissil(id, dono, o, d, alvo, chefe) {
   const m = modeloMissil ? modeloMissil.clone() : cx(0.12, 0.5, 0.12, M(0xd4d4d8), 0, 0, 0);
   const chama = new THREE.Sprite(brilho(0xffa64d));
   chama.position.y = -0.35; chama.scale.setScalar(0.7);
   m.add(chama);
   cena.add(m);
-  misseis.push({ id, dono, m, p: o.clone(), d: d.clone().normalize(), v: 12, alvo, t: 0, fum: 0 });
+  misseis.push({ id, dono, m, p: o.clone(), d: d.clone().normalize(), v: 12, alvo, t: 0, fum: 0, chefe });
 }
 function lancarMissil(o, d) {
   const id = meuId * 1000 + proxMissil++ % 1000;
@@ -2874,6 +2958,17 @@ function explodir(p, ms) {        // só o dono: efeito, aviso e dano em área (
     if (id !== meuId) marcador(false, dano);
     ferir(meuId, id, { t: 'hit', to: id, dano, e: [(a.x - p.x) / n * A.emp * k, 3 * k, (a.z - p.z) / n * A.emp * k] });
   };
+  if (ms.chefe) {                                                    // míssil do chefão: só machuca jogador
+    const atingirH = (id, a) => {
+      const d = Math.hypot(a.x - p.x, a.y + 1 - p.y, a.z - p.z);
+      if (d > R) return;
+      const k = 1 - d / R, n = Math.hypot(a.x - p.x, a.z - p.z) || 1;
+      ferir(ID_CHEFE, id, { t: 'hit', to: id, dano: 38 * (0.35 + 0.65 * k), e: [(a.x - p.x) / n * 8 * k, 4 * k, (a.z - p.z) / n * 8 * k] });
+    };
+    if (!morto) atingirH(meuId, pos);
+    for (const [id, o] of outros) if (id > 0 && !o.morto) atingirH(id, o.g.position);
+    return;
+  }
   if (!morto) atingir(meuId, pos, 0.5);                             // também me machuca se eu estiver perto
   for (const [id, o] of outros) if (!o.morto && !(modo === 'ondas' && id > 0)) atingir(id, o.g.position, 1);
 }
@@ -2932,7 +3027,7 @@ function moverTiros(dt) {
     }
     const passo = ms.v * dt;
     if (ms.dono === meuId) {
-      const r = tracar(ms.p, ms.d, meuId);
+      const r = tracar(ms.p, ms.d, ms.chefe ? ID_CHEFE : meuId);      // míssil do chefão não bate no próprio chefão
       if (r.t <= passo + 0.25 || ms.t > 5) { explodir(ms.t > 5 ? ms.p : r.ponto, ms); tirarMissil(i); continue; }
     } else if (ms.t > 7) { tirarMissil(i); continue; }              // o aviso de explosão não chegou: some
     ms.p.addScaledVector(ms.d, passo);
@@ -2960,12 +3055,6 @@ function zigue(a, b, cor, grossura) {       // raio desenhado: segmentos tortos 
       m.position.copy(pts[i]).lerp(pts[i + 1], 0.5); m.lookAt(pts[i + 1]); m.scale.set(w, w, pts[i].distanceTo(pts[i + 1]));
       efeito(m, dur, k => { m.material.opacity = (1 - k) * (Math.random() < 0.7 ? 1 : 0.2); });
     }
-}
-function efeitoRaio(pts) {      // pts: [de onde sai, 1º atingido, 2º, ...] — desenha, clareia e troveja
-  for (let i = 0; i < pts.length - 1; i++) { zigue(pts[i], pts[i + 1], 0x8fd3ff, 1.6); faisca(pts[i + 1], 10); }
-  const fim = pts[pts.length - 1], v = Math.max(0, 1 - fim.distanceTo(pos) / 90);
-  luzRaio.position.copy(fim); luzRaio.intensity = 5;
-  ruido(0.12, 7000, 0.5 * v); ruido(1.2, 380, 0.6 * v); som(48, 0.7, 0.4 * v, 'sine');
 }
 function quedaRaios(p) {        // Fúria de Zeus: 3 raios caindo do céu + anel no chão
   for (let i = 0; i < 3; i++) {
@@ -3444,6 +3533,7 @@ function lancarDardo() {
     if (rodada !== J.rodada) { grupoMapa.remove(g); return; }
     J.meus.push(g); J.total += pts;
     aviso(txt, 900);
+    if (pts >= 25) contarMosca();
     if (J.n === 3) fimRodada();
   });
   mandar({ t: 'dardo', o: arr(de, 2), p: arr(p, 3) });
@@ -3726,7 +3816,7 @@ function montarVidaCasa() {
     n.scale.setScalar(1.2 + rnd() * 0.8);
     nuvens.add(n);
   }
-  fundirGrupo(nuvens, new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x000000 }));
+  fundirGrupo(nuvens, new THREE.MeshBasicMaterial({ vertexColors: true }));   // nuvem não precisa de luz: sempre branca
   nuvens.userData.mexe = true;
   V.nuvens = enfeite(nuvens);
 
@@ -3829,6 +3919,7 @@ function montarVidaCasa() {
   enfeite(cx(0.02, 0.4, 0.02, V.led, P.x - 0.52, 1.0, -17.08));
   enfeite(cx(0.55, 0.08, 0.55, M(0x1f2937), P.x, 0.48, -17.75)); enfeite(cx(0.55, 0.7, 0.08, M(0x1f2937), P.x, 0.85, -18.03));
   V.somFonte = null;
+  montarPoderes();
 }
 
 function desenharTelaPC(g, w, h) {   // o monitor de longe: um VS Code escuro com código colorido
@@ -4345,6 +4436,228 @@ function cascalho(p) {
   efeito(m, 1.3, (k, dt) => { v.y -= 18 * dt; m.position.addScaledVector(v, dt); m.rotation.x += dt * 6; if (m.position.y < 0) m.position.y = 0; });
 }
 
+// ───────── Raio de verdade (Felipe Smite Lime) ─────────
+// O raio é feito por "deslocamento do ponto do meio": parte a linha ao meio, empurra o meio pro lado,
+// repete em cada metade com empurrão menor. Sai torto em todas as escalas, igual raio de verdade.
+// Tem galhos, pisca 3 vezes (re-descarga) e solta faísca no impacto e ao longo do caminho.
+// Cada descarga é UMA malha (todos os segmentos fundidos), não uma peça por segmento.
+const SKINS_RAIO = [
+  { nome: 'Clássico', cor: 0x8fd3ff, nucleo: 0xffffff, faisca: 0xcfeeff, desc: 'Azul elétrico' },
+  { nome: 'Rubro', cor: 0xff2d2d, nucleo: 0xffe4e4, faisca: 0xffb347, desc: 'Vermelho e dourado. Desbloqueia com 3 dardos na mosca' },
+];
+let skinRaioLiberada = false, moscas = 0;
+try { skinRaioLiberada = localStorage.getItem('fonterector-raio-rubro') === '1'; moscas = +localStorage.getItem('fonterector-moscas') || 0; } catch (e) {}
+const skinRaio = () => SKINS_RAIO[skinRaioLiberada && escolha.raio ? 1 : 0];
+function caminhoRaio(a, b, nivel) {
+  let pts = [a.clone(), b.clone()], d = a.distanceTo(b) * 0.16;
+  const dir = b.clone().sub(a).normalize(), u = new V3(), v = new V3();
+  u.crossVectors(dir, Math.abs(dir.y) < 0.9 ? EIXO_Y : new V3(1, 0, 0)).normalize(); v.crossVectors(dir, u);
+  for (let l = 0; l < nivel; l++) {
+    const novo = [pts[0]];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const m = pts[i].clone().lerp(pts[i + 1], 0.45 + Math.random() * 0.1);
+      m.addScaledVector(u, (Math.random() - 0.5) * 2 * d).addScaledVector(v, (Math.random() - 0.5) * 2 * d);
+      novo.push(m, pts[i + 1]);
+    }
+    pts = novo; d *= 0.52;
+  }
+  return pts;
+}
+function malhaRaio(linhas, w, cor, somar) {   // linhas: [[pts, grossura relativa], ...] → uma malha de caixinhas finas
+  const P = [], I = [], dir = new V3(), u = new V3(), v = new V3(), c = new V3();
+  for (const [pts, g] of linhas) for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i], b = pts[i + 1], s = w * g * (1 - i / pts.length * 0.5) / 2;
+    dir.subVectors(b, a).normalize();
+    u.crossVectors(dir, Math.abs(dir.y) < 0.9 ? EIXO_Y : tmpD.set(1, 0, 0)).normalize().multiplyScalar(s); v.crossVectors(dir, u).normalize().multiplyScalar(s);
+    const base = P.length / 3;
+    for (const q of [a, b]) for (const [su, sv] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { c.copy(q).addScaledVector(u, su).addScaledVector(v, sv); P.push(c.x, c.y, c.z); }
+    for (const [x, y, z] of [[0, 1, 5], [0, 5, 4], [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7], [0, 3, 2], [0, 2, 1], [4, 5, 6], [4, 6, 7]]) I.push(base + x, base + y, base + z);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setIndex(I);
+  return new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: cor, transparent: true, blending: somar ? THREE.AdditiveBlending : THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide }));
+}
+function descarga(a, b, S, grossura) {
+  const len = a.distanceTo(b), nivel = Math.max(3, Math.min(7, Math.ceil(Math.log2(len / 0.35)))), linhas = [];
+  const main = caminhoRaio(a, b, nivel);
+  linhas.push([main, 1]);
+  const galhos = Math.min(4, 1 + Math.floor(len / 5));
+  for (let i = 0; i < galhos; i++) {                     // galhos: saem do meio do raio e morrem no ar
+    const k = 0.15 + Math.random() * 0.7, de = main[Math.floor(k * (main.length - 1))];
+    const para = b.clone().sub(a).multiplyScalar(0.15 + Math.random() * 0.25).add(new V3((Math.random() - 0.5) * len * 0.3, (Math.random() - 0.6) * len * 0.25, (Math.random() - 0.5) * len * 0.3)).add(de);
+    linhas.push([caminhoRaio(de, para, Math.max(2, nivel - 2)), 0.45]);
+  }
+  // de fora pra dentro: brilho largo e fraco, capa colorida (cor da skin, aparece até no céu claro) e miolo branco
+  for (const [cor, w, dur, op, somar] of [[S.cor, 0.42 * grossura, 0.2, 0.28, true], [S.cor, 0.12 * grossura, 0.16, 0.85, false], [S.nucleo, 0.04 * grossura, 0.1, 1, true]]) {
+    const m = malhaRaio(linhas, w, cor, somar);
+    m.renderOrder = somar ? 3 : 2;
+    efeito(m, dur, k => { m.material.opacity = op * (1 - k) * (Math.random() < 0.75 ? 1 : 0.3); });
+  }
+  for (let i = 0; i < 4; i++) faiscas(main[Math.floor(Math.random() * main.length)], S.faisca, 2, 2.5);   // faísca pingando do caminho
+}
+function faiscas(p, cor, n, forca) {
+  for (let i = 0; i < n; i++) {
+    const s = new THREE.Sprite(brilho(cor));
+    s.position.copy(p);
+    const v = new V3((Math.random() - 0.5), Math.random() * 0.9 + 0.1, (Math.random() - 0.5)).normalize().multiplyScalar(forca * (0.5 + Math.random()));
+    const t = 0.08 + Math.random() * 0.06;
+    efeito(s, 0.35 + Math.random() * 0.4, (k, dt) => {
+      v.y -= 14 * dt; s.position.addScaledVector(v, dt);
+      if (s.position.y < 0.02) { s.position.y = 0.02; v.y = Math.abs(v.y) * 0.4; v.x *= 0.6; v.z *= 0.6; }   // quica no chão
+      s.scale.setScalar(t * (1 - k)); s.material.opacity = 1 - k * k;
+    });
+  }
+}
+function efeitoRaio(pts, sk) {    // pts: [de onde sai, 1º atingido, 2º, ...] — desenha, clareia e troveja
+  const S = SKINS_RAIO[sk | 0] || SKINS_RAIO[0];
+  for (let r = 0; r < 3; r++) setTimeout(() => {          // pisca 3 vezes, cada vez com outro caminho
+    for (let i = 0; i < pts.length - 1; i++) descarga(pts[i], pts[i + 1], S, r === 0 ? 1.4 : 1);
+  }, r * 55);
+  for (let i = 1; i < pts.length; i++) {
+    faiscas(pts[i], S.faisca, 16, 6);
+    const f = new THREE.Sprite(brilho(S.cor)); f.position.copy(pts[i]);          // clarão no ponto atingido
+    efeito(f, 0.25, k => { f.scale.setScalar(2.2 * (1 - k)); f.material.opacity = 1 - k; });
+  }
+  const fim = pts[pts.length - 1], v = Math.max(0, 1 - fim.distanceTo(pos) / 90);
+  luzRaio.color.setHex(S.cor); luzRaio.position.copy(fim); luzRaio.intensity = 5;
+  ruido(0.12, 7000, 0.5 * v); ruido(1.2, 380, 0.6 * v); som(48, 0.7, 0.4 * v, 'sine');
+}
+function contarMosca() {          // dardo no centro (25 ou 50): 3 no total liberam o Raio Rubro
+  moscas++;
+  try { localStorage.setItem('fonterector-moscas', moscas); } catch (e) {}
+  if (!skinRaioLiberada && moscas >= 3) {
+    skinRaioLiberada = true;
+    try { localStorage.setItem('fonterector-raio-rubro', '1'); } catch (e) {}
+    setTimeout(() => aviso('SKIN DESBLOQUEADA\nRaio Rubro do Felipe Smite Lime\n(escolha no loadout)', 4000), 900);
+    [660, 880, 1320].forEach((f, i) => setTimeout(() => som(f, 0.2, 0.1, 'square'), 900 + i * 120));
+  } else if (!skinRaioLiberada) setTimeout(() => feed('Na mosca! ' + moscas + '/3 pra skin do raio'), 900);
+}
+
+// ───────── Power-ups da Safe House ─────────
+// Cada um vê os seus (pegou, some 20 s só pra você). O gigante aparece pros outros (vai no pacote 'p').
+const PODERES = {
+  vel:  { nome: 'VELOCIDADE', cor: 0xfacc15, dur: 12 },
+  pulo: { nome: 'SUPER PULO', cor: 0x4ade80, dur: 12 },
+  lua:  { nome: 'GRAVIDADE LUNAR', cor: 0x60a5fa, dur: 12 },
+  gig:  { nome: 'GIGANTE', cor: 0xc084fc, dur: 15 },
+};
+const poder = {};                 // tipo → até quando vale
+let escalaEu = 1;
+const temPoder = k => (poder[k] || 0) > T;
+function montarPoderes() {
+  casaViva.poderes = [[-15, 1, 'vel'], [15, 1, 'pulo'], [-17, 17, 'lua'], [17, -12, 'gig']].map(([x, z, k]) => {
+    const g = new THREE.Group(), P = PODERES[k];
+    const nucleo = new THREE.Mesh(new THREE.OctahedronGeometry(0.35, 0), new THREE.MeshLambertMaterial({ color: P.cor, emissive: P.cor, emissiveIntensity: 0.5, flatShading: true }));
+    const halo = new THREE.Sprite(brilho(P.cor, 0.5)); halo.scale.setScalar(1.6);
+    const anel = new THREE.Mesh(new THREE.RingGeometry(0.6, 0.75, 24), new THREE.MeshBasicMaterial({ color: P.cor, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false }));
+    anel.rotation.x = -Math.PI / 2; anel.position.y = -1.05;
+    g.add(nucleo, halo, anel);
+    g.position.set(x, 1.1, z);
+    g.userData = { mexe: true, k, nucleo, volta: 0 };
+    return enfeite(g);
+  });
+}
+function atualizarPoderes() {
+  for (const g of casaViva.poderes || []) {
+    const u = g.userData;
+    g.visible = T > u.volta;
+    if (!g.visible) continue;
+    u.nucleo.rotation.y += 0.04; u.nucleo.position.y = Math.sin(T * 2 + g.position.x) * 0.15;
+    if (!morto && Math.hypot(pos.x - g.position.x, pos.z - g.position.z) < 1.3 && pos.y < 1.5) {
+      const P = PODERES[u.k];
+      poder[u.k] = T + P.dur; u.volta = T + 20;
+      aviso(P.nome + '!', 1500);
+      [523, 784, 1047].forEach((f, i) => setTimeout(() => som(f, 0.12, 0.08, 'triangle'), i * 70));
+      faiscas(g.position, P.cor, 18, 4);
+    }
+  }
+  const alvo = temPoder('gig') ? 1.8 : 1;
+  escalaEu += (alvo - escalaEu) * 0.1;
+  if (Math.abs(escalaEu - alvo) < 0.005) escalaEu = alvo;
+  if (eu) eu.g.scale.setScalar(escalaEu);
+  const ativos = Object.keys(PODERES).filter(temPoder);
+  const txt = ativos.map(k => '<b style="color:#' + PODERES[k].cor.toString(16).padStart(6, '0') + '">' + PODERES[k].nome + '</b> ' + Math.ceil(poder[k] - T) + 's').join('<br>');
+  if (txt !== $('poderes').innerHTML) $('poderes').innerHTML = txt;
+}
+
+// ───────── Chefão: o Fonterector (modo Defender, a cada 3 ondas) ─────────
+// É um "zumbi" especial simulado pelo host: robô gigante (2,4x) com muita vida, que atira mísseis
+// teleguiados em quem estiver mais perto e dá pisão em quem chega junto. Barra de vida no topo pra todos.
+const ID_CHEFE = -40, ESC_CHEFE = 2.4;
+function nascerChefe() {
+  let z = outros.get(ID_CHEFE);
+  if (!z) {
+    z = novoOutro(ID_CHEFE);
+    z.bot = { zumbi: true, chefe: true, pos: new V3(), vel: new V3(), vida: 1, vidaMax: 1, chao: false, travou: false, recarga: 3, pisao: 2, desvio: 0, lado: 1, some: 0 };
+    vestir(z, 5, 8);
+  }
+  z.esc = ESC_CHEFE; z.g.scale.setScalar(ESC_CHEFE);
+  const q = new V3();                                    // procura um lugar aberto (o corpo dele é grande)
+  let livre = false;
+  for (let i = 0; i < 80 && !livre; i++) {
+    q.set((Math.random() - 0.5) * 50, 0, (Math.random() - 0.5) * 50);
+    livre = Math.hypot(q.x, q.z) > 8 && [[0, 0], [1.3, 0], [-1.3, 0], [0, 1.3], [0, -1.3]].every(([dx, dz]) => !bate(tmpD.set(q.x + dx, 0, q.z + dz)) && !dentroDeCaixa(tmpD.set(q.x + dx, 3, q.z + dz)));
+  }
+  z.bot.pos.copy(livre ? q : new V3(0, 0, 12)); z.bot.vel.set(0, 0, 0);
+  z.bot.vida = z.bot.vidaMax = 900 + onda.n * 150;
+  z.morto = false; z.fora = false;
+  mandar({ t: 'chefe' }); tratar({ t: 'chefe' });
+}
+function pensarChefe(id, o, dt) {
+  const b = o.bot;
+  if (o.fora) return;
+  if (o.morto) { b.some -= dt; if (b.some <= 0) o.fora = true; return; }
+  let alvo = null, idA = 0, dA = 1e9;                    // persegue o humano vivo mais perto, senão vai pro centro
+  if (!morto) { dA = pos.distanceTo(b.pos); alvo = pos; idA = meuId; }
+  for (const [oid, x] of outros) { if (oid < 0 || x.morto) continue; const d = x.g.position.distanceTo(b.pos); if (d < dA) { dA = d; alvo = x.g.position; idA = oid; } }
+  const ax = alvo ? alvo.x : 0, az = alvo ? alvo.z : 0;
+  let dx = ax - b.pos.x, dz = az - b.pos.z;
+  const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
+  o.yaw = Math.atan2(-dx, -dz);
+  const v = d > 9 ? 1.8 : d < 4 ? -0.6 : 0, k = 1 - Math.exp(-4 * dt);
+  b.vel.x += (dx * v - b.vel.x) * k; b.vel.z += (dz * v - b.vel.z) * k;
+  b.vel.y -= GRAV * dt;
+  const r = andar(b.pos, b.vel, dt);
+  if (r.travou && r.chao) b.vel.y = PULO * 0.8;
+  b.chao = r.chao;
+  o.st = !b.chao ? 3 : Math.hypot(b.vel.x, b.vel.z) > 0.4 ? 1 : 0;
+  b.recarga -= dt; b.pisao -= dt;
+  if (alvo && b.recarga <= 0 && visivel(b.pos, alvo)) {   // salva de 2 mísseis dos ombros
+    b.recarga = Math.max(1.4, 2.6 - onda.n * 0.05);
+    o.tTiro = T;
+    for (const s of [-1, 1]) {
+      const de = new V3(b.pos.x - dz * s * 0.9, b.pos.y + 4.6, b.pos.z + dx * s * 0.9);
+      const dir = new V3(dx * 0.6 - dz * s * 0.5, 0.9, dz * 0.6 + dx * s * 0.5).normalize();
+      const mid = 40000 + proxMissil++ % 1000;
+      novoMissil(mid, meuId, de, dir, idA, true);
+      mandar({ t: 'missil', b: id, mid, o: arr(de, 2), d: arr(dir, 3), al: idA });
+    }
+    somTiro(8, b.pos);
+  }
+  if (dA < 4 && b.pisao <= 0 && b.chao) {                 // pisão: empurra e machuca quem está perto
+    b.pisao = 3;
+    const p = b.pos.clone();
+    anelCorte(p, 0xffb347); tremor = Math.max(tremor, 0.5 * Math.max(0, 1 - p.distanceTo(pos) / 20));
+    mandar({ t: 'fx', b: id, k: 'pisao', ps: [arr(p, 1)] });
+    const atingir = (quem, q) => {
+      const dd = Math.hypot(q.x - p.x, q.z - p.z);
+      if (dd > 5) return;
+      const n = dd || 1, f = 1 - dd / 5;
+      ferir(id, quem, { t: 'hit', to: quem, dano: 30 * f + 10, e: [(q.x - p.x) / n * 12 * f, 7 * f, (q.z - p.z) / n * 12 * f] });
+    };
+    if (!morto) atingir(meuId, pos);
+    for (const [oid, x] of outros) if (oid > 0 && !x.morto) atingir(oid, x.g.position);
+  }
+}
+function barraChefe() {
+  const o = outros.get(ID_CHEFE), el = $('chefe');
+  const vivo = o && !o.fora && !o.morto && modo === 'ondas';
+  el.hidden = !vivo;
+  if (!vivo) return;
+  const pc = o.bot ? o.bot.vida / o.bot.vidaMax : (o.hpChefe ?? 100) / 100;
+  el.firstElementChild.nextElementSibling.firstElementChild.style.width = Math.max(0, pc * 100) + '%';
+}
+
 // ───────── Loop ─────────
 let antes = performance.now(), envio = 0;
 const deslocCam = new V3();
@@ -4414,19 +4727,20 @@ function quadro(agora) {
       envio = 0.05;
       mandar({ t: 'p', p: arr(pos, 2), r: +yaw.toFixed(2), x: +pitch.toFixed(2), m: fora ? 2 : morto ? 1 : 0, k: abates,
                c: escolha.c, a: armaIdx(), s: eu.st, rc: tRec > 0 ? 1 : 0, g: agachado ? 1 : 0,
-               em: eu.em, md: MODOS.indexOf(modo), on: ondaN, bv: baseVida, ov: ovoAberto ? 1 : 0, n: nomeDiscord && tique % 20 === 0 ? nomeDiscord : undefined });
+               em: eu.em, md: MODOS.indexOf(modo), on: ondaN, bv: baseVida, ov: ovoAberto ? 1 : 0, n: nomeDiscord && tique % 20 === 0 ? nomeDiscord : undefined, es: escalaEu !== 1 ? +escalaEu.toFixed(2) : undefined });
       tique++;
       for (const [id, o] of outros)      // zumbis mandam posição 3x mais devagar (são muitos); os caídos, quase nunca
         if (o.bot && (!o.bot.zumbi || (tique % 3 === 0 && (!o.fora || tique % 30 === 0))))
           mandar({ t: 'p', b: id, p: arr(o.bot.pos, 2), r: +o.yaw.toFixed(2), x: +o.pitch.toFixed(2), m: o.fora ? 2 : o.morto ? 1 : 0, k: o.k,
-                            c: o.c, a: o.a, s: o.st, rc: 0 });
+                            c: o.c, a: o.a, s: o.st, rc: 0, es: o.esc > 1 ? o.esc : undefined, hp: o.bot.chefe ? Math.round(o.bot.vida / o.bot.vidaMax * 100) : undefined });
     }
   }
   if (modo === 'ondas' && eu && !emFim && souHost()) gerirOndas(dt);
-  if (eu) atualizarCasa(dt);
+  if (eu) { atualizarCasa(dt); if (mapaAtual === 'casa') atualizarPoderes(); else if (escalaEu !== 1) { for (const k in poder) poder[k] = 0; atualizarPoderes(); } }
+  barraChefe();
   for (const [id, o] of outros) {
     if (o.bot) {
-      if (!emFim) (o.bot.zumbi ? pensarZumbi : pensarBot)(id, o, dt);
+      if (!emFim) (o.bot.chefe ? pensarChefe : o.bot.zumbi ? pensarZumbi : pensarBot)(id, o, dt);
       if (o.morto) o.st = 4;
       o.g.position.copy(o.bot.pos);
     } else interpolarRemoto(o, dt);
@@ -4466,7 +4780,7 @@ function quadro(agora) {
     fov = mirando ? A.zoom : correndo ? 82 : T - tDash < 0.2 ? 98 : 75;     // dash estica a visão
     mAds += ((mirando ? 1 : 0) - mAds) * (1 - Math.exp(-14 * dt));
     camera.rotation.set(pitch, yaw, 0);
-    olho += ((T - tSlide < 0.7 ? 0.95 : agachado ? 1.15 : OLHO) - olho) * (1 - Math.exp(-14 * dt));
+    olho += ((T - tSlide < 0.7 ? 0.95 : agachado ? 1.15 : OLHO) * escalaEu - olho) * (1 - Math.exp(-14 * dt));
     if (atividade && !morto) fov = cameraAtividade(fov);          // Safe House: cama, mesa de sinuca, alvo de dardos
     else if (emote && !morto) {                                      // emote: a câmera vai pra frente pra você se ver
       camera.position.set(pos.x - Math.sin(yaw) * 3.3, pos.y + 1.6, pos.z - Math.cos(yaw) * 3.3);

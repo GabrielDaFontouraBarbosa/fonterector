@@ -21,5 +21,6 @@ Jogo do Gabriel com os amigos. Tudo em português (código, comentários, textos
 ## Cuidados
 
 - O repositório é **público**. `victor.jpg` (foto de uma pessoa real) e `cloudflared/` ficam fora do git de propósito.
-- A senha da classe Fonterector está no código da página. É trava de brincadeira, não segurança.
+- A classe Fonterector só destranca pelo segredo do PC da Safe House (`SENHA_ROBO`, está no código da página). É trava de brincadeira, não segurança.
+- Chefão (modo Defender, a cada 3 ondas) tem id -40 (`ID_CHEFE`); o tamanho de quem é grande vai no pacote 'p' (`es`) e a caixa de acerto acompanha.
 - Assets novos: só CC0 ou com licença que permita, com o `License.txt` junto na pasta.
