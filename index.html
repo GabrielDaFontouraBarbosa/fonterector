@@ -49,6 +49,16 @@
   #sono{position:absolute;inset:0;background:#02030a;opacity:0;transition:opacity 2.5s;display:flex;align-items:center;justify-content:center}
   #sono b{font:800 44px system-ui,sans-serif;letter-spacing:.5em;color:#c7d2fe;animation:piscar 1.4s ease-in-out infinite alternate}
   #brisa{position:absolute;inset:0;opacity:0;background:radial-gradient(transparent 35%,#22c55e55 75%,#14532dcc)}
+  #ult{position:absolute;left:50%;bottom:58px;transform:translateX(-50%);min-width:220px;display:none;padding:3px 10px;background:#000a;border:1px solid #67e8f9aa;
+    border-radius:4px;font:800 11px system-ui,sans-serif;letter-spacing:.15em;text-align:center;overflow:hidden}
+  #ult b{position:relative} #ult i{position:absolute;left:0;bottom:0;height:3px;background:#67e8f9}
+  #ult.pronta{border-color:#a5f3fc;box-shadow:0 0 14px #67e8f988;color:#cffafe}
+  #bolar{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:#000a;outline:none}
+  #bolar[hidden]{display:none}
+  #bolar .caixa{position:relative;width:min(760px,96vw);background:#120c08;border:2px solid #4d7c0f;border-radius:10px;padding:10px;box-shadow:0 20px 60px #000}
+  #bolarTela{display:block;width:100%;border-radius:6px;cursor:crosshair}
+  #bolarDica{margin-top:8px;text-align:center;font:800 14px system-ui,sans-serif;letter-spacing:.08em;color:#bbf7d0}
+  #bolarSair{position:absolute;top:14px;right:16px;font:700 18px system-ui;color:#fff;background:#0008;border:0;border-radius:4px;cursor:pointer;padding:2px 9px}
   #poderes{position:absolute;left:20px;bottom:46px;font:700 13px system-ui,sans-serif;text-shadow:0 1px 3px #000;line-height:1.5}
   #chefe{position:absolute;top:44px;left:50%;transform:translateX(-50%);width:min(520px,70vw);text-align:center}
   #chefe b{font:900 13px system-ui,sans-serif;letter-spacing:.4em;color:#fde68a;text-shadow:0 1px 4px #000}
@@ -56,7 +66,7 @@
   #chefe i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#b91c1c,#f59e0b);transition:width .2s}
   #lPers .op.bloq b,#lPers .op.bloq span{filter:blur(4px);opacity:.6}
   #lPers .op.bloq{position:relative;cursor:not-allowed}
-  #lPers .op.bloq::after{content:"🔒 Desbloqueie na Safe House";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  #lPers .op.bloq::after{content:attr(data-trava);text-align:center;padding:0 10px;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
     font:800 13px system-ui,sans-serif;letter-spacing:.05em;color:#fde68a;text-shadow:0 1px 4px #000}
   .skins{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
   /* ── cutscene: faixas pretas de cinema, o resto do HUD some ── */
@@ -92,7 +102,7 @@
   #pcSenha{display:block;margin:10px 14px;width:calc(100% - 28px);box-sizing:border-box;padding:6px 8px;background:#3c3c3c;color:#fff;
     border:1px solid #555;border-radius:3px;font:600 16px monospace;letter-spacing:.3em}
   #pc .azul{background:#0e639c;color:#fff;padding:5px 12px;border-radius:2px} #pc .azul:hover{background:#1177bb}
-  #pcAbrir{margin:0 14px} #pcSegMsg{color:#f0c674 !important;min-height:20px}
+  #pcAbrir{margin:0 14px} #pcSegMsg,#pcDesMsg{color:#f0c674 !important;min-height:20px}
   #pc main{flex:1;display:flex;flex-direction:column;min-width:0}
   #pcAbas{display:flex;background:#252526;height:35px}
   #pcAbas button{padding:0 14px;background:#2d2d2d;border-right:1px solid #252526;opacity:.7}
@@ -236,7 +246,7 @@
   <section><h4>PRIMÁRIA</h4><div id="lPrim"></div><h4>SECUNDÁRIA</h4><div id="lSec"></div></section>
   <div class="pe">
     <button id="jogar" class="botao">▶ ENTRAR EM COMBATE</button>
-    <div class="dica">WASD anda · Shift corre · Espaço pula · C agacha · Clique atira · Botão direito mira · R recarrega · 1 / 2 / Q troca de arma · L loadout · B / N bots · Esc menu · F skill · C correndo desliza<br>Emotes: T aceno · G passinho do Jamal · H senta<br>Victor Gomes: clique corta · Shift ou botão direito dá dash · Fonterector: o míssil segue quem estiver marcado na mira</div>
+    <div class="dica">WASD anda · Shift corre · Espaço pula · C agacha · Clique atira · Botão direito mira · R recarrega · 1 / 2 / Q troca de arma · L loadout · B / N bots · Esc menu · F skill · C correndo desliza<br>Emotes: T aceno · G passinho do Jamal · H senta<br>Victor Gomes: clique corta · Shift dash · botão direito parry · Espaço na parede wall jump · X ultimate · Fonterector: o míssil segue quem estiver marcado na mira</div>
   </div>
 </div>
 <div id="salas" class="painel" hidden>
@@ -278,18 +288,29 @@
   <div id="jogoInfo"></div>
   <div id="cinema"><i></i><i></i></div>
   <div id="poderes"></div>
+  <div id="ult"><b></b><i></i></div>
   <div id="chefe" hidden><b>FONTERECTOR</b><div><i></i></div></div>
 </div>
+<div id="bolar" hidden tabindex="0"><div class="caixa"><canvas id="bolarTela" width="720" height="440"></canvas><div id="bolarDica"></div><button id="bolarSair" title="Sair (Esc)">✕</button></div></div>
 <div id="pc" hidden>
   <div class="janela">
     <div class="barra"><span class="bolas"><i></i><i></i><i></i></span><span id="pcTitulo"></span><button id="pcFechar" title="Fechar (Esc)">✕</button></div>
     <div class="corpo">
       <nav>
         <button data-p="arquivos" title="Arquivos"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6"/></svg></button>
+        <button data-p="desafio" title="Desafios"><svg viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 0 1-10 0z M7 6H4a3 3 0 0 0 3 4 M17 6h3a3 3 0 0 1-3 4 M12 13v4 M8 21h8 M9 17h6v4H9z"/></svg></button>
         <button data-p="segredos" title="Segredos"><svg viewBox="0 0 24 24"><path d="M6 11h12v10H6z M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
       </nav>
       <aside id="pcLado">
         <section data-painel="arquivos"><h5>EXPLORADOR · MEMES</h5><div id="pcArquivos"></div><button id="pcReset" class="link">↺ voltar o arquivo ao original</button></section>
+        <section data-painel="desafio" hidden><h5>DESAFIO · FIZZBUZZ DO FONTERECTOR</h5>
+          <p>Imprima os números de <b>1 a 30</b>, um por linha. Mas:</p>
+          <p>múltiplo de 3 → <b>Fonte</b><br>múltiplo de 5 → <b>Rector</b><br>múltiplo dos dois → <b>Fonterector</b></p>
+          <p>Qualquer linguagem (tem um <i>desafio.py</i> pronto pra começar). Abra o arquivo e clique em Verificar.</p>
+          <p style="color:#c586c0">Prêmio: libera o Victor Gomes.</p>
+          <button id="pcVerificar" class="azul" style="margin:6px 14px">Verificar</button>
+          <p id="pcDesMsg"></p>
+        </section>
         <section data-painel="segredos" hidden><h5>SEGREDOS</h5>
           <p>Tem um segredo escondido nessa casa. Só quem sabe o código abre.</p>
           <input id="pcSenha" maxlength="8" placeholder="código" autocomplete="off" inputmode="numeric">
@@ -332,7 +353,7 @@ const PERSONAGENS = [
   { nome: 'Brutus',       desc: 'Tanque: aguenta muito, anda devagar', vida: 150, vel: 0.85, esc: 1.22, pele: 0xd9a066, calca: 0x3b3b2f, det: 0x4b5320, extra: 'capacete' },
   { nome: 'Recruta',      desc: 'Equilibrado em tudo',                 vida: 100, vel: 1,    esc: 1,    pele: 0xf1c27d, calca: 0x2f3e55, det: 0x7a4a21, extra: 'bone' },
   { nome: 'Sombra',       desc: 'Batedora: rápida e frágil',           vida: 75,  vel: 1.18, esc: 0.86, pele: 0x8d5524, calca: 0x1f1f24, det: 0x18181b, extra: 'capuz' },
-  { nome: 'Victor Gomes', desc: 'Classe especial: katana e dash',      vida: 110, vel: 1.15, esc: 1,    pele: 0xc99a7c, calca: 0x2b2f3a, det: 0x1b1b1f, extra: 'victor', camisa: 0x7387c9, arma: 6, dash: true },
+  { nome: 'Victor Gomes', desc: 'Classe especial: katana e dash',      vida: 110, vel: 1.15, esc: 1,    pele: 0xc99a7c, calca: 0x2b2f3a, det: 0x1b1b1f, extra: 'victor', camisa: 0x7387c9, arma: 6, dash: true, secreto: true },
   { nome: 'Zumbi',        desc: 'Só no modo Defender o Fonterector',   vida: 60,  vel: 0.6,  esc: 1,    pele: 0x7fa36b, calca: 0x3a3328, det: 0x2a241c, extra: 'zumbi', camisa: 0x55604a, oculto: true },
   { nome: 'Fonterector',  desc: 'Robô. Mísseis teleguiados que explodem em área', vida: 140, vel: 0.9, esc: 1.25, pele: 0x9aa7b4, calca: 0x4a5563, det: 0xd4a017, extra: 'robo', camisa: 0x6b7a8c, arma: 8, trancado: true },
   { nome: 'Felipe Smite Lime', desc: 'Deus do trovão: raio que pula de inimigo em inimigo', vida: 115, vel: 1, esc: 1.08, pele: 0xe0b48f, calca: 0xe9e2cf, det: 0xd4a017, extra: 'zeus', camisa: 0xf4f1e8, arma: 10 },
@@ -348,7 +369,7 @@ const ARMAS = [
   { nome: 'Sniper',          desc: 'Um tiro, quase uma morte',   slot: 0, dano: 95, cad: 1.2,   pente: 5,  rec: 2.8, hip: 0.06,  ads: 0,     bloom: 0,     alcance: 999, zoom: 20, auto: false, balas: 1, coice: 0.08,  emp: 2,   mob: 0.9,  comp: 1.25, tiro: [1100, 0.4, 70] },
   { nome: 'Pistola',         desc: 'Leve, rápida de sacar',      slot: 1, dano: 26, cad: 0.16,  pente: 12, rec: 1.2, hip: 0.012, ads: 0.003, bloom: 0.008, alcance: 22,  zoom: 62, auto: false, balas: 1, coice: 0.022, emp: 0.6, mob: 1.1,  comp: 0.3,  tiro: [3000, 0.1, 260] },
   { nome: 'Revólver',        desc: 'Pesado, só 6 balas',         slot: 1, dano: 52, cad: 0.45,  pente: 6,  rec: 2.0, hip: 0.014, ads: 0.002, bloom: 0.02,  alcance: 30,  zoom: 55, auto: false, balas: 1, coice: 0.06,  emp: 1.5, mob: 1.05, comp: 0.36, tiro: [1400, 0.22, 110] },
-  { nome: 'Katana',          desc: 'Corta de perto. Shift ou botão direito: dash', slot: 2, melee: true, alcance: 3.2, dano: 70, cad: 0.45, pente: Infinity, rec: 0, hip: 0, ads: 0, bloom: 0, zoom: 75, auto: true, balas: 0, coice: 0, emp: 4, mob: 1, comp: 1.1, som: 700 },
+  { nome: 'Katana',          desc: 'Corta de perto. Shift dash · direito parry · X ultimate', slot: 2, melee: true, alcance: 3.2, dano: 70, cad: 0.45, pente: Infinity, rec: 0, hip: 0, ads: 0, bloom: 0, zoom: 75, auto: true, balas: 0, coice: 0, emp: 4, mob: 1, comp: 1.1, som: 700 },
   { nome: 'Garras',          desc: 'Ataque dos zumbis', slot: 3, melee: true, alcance: 1.5, dano: 14, cad: 0.9, pente: Infinity, rec: 0, hip: 0, ads: 0, bloom: 0, zoom: 75, auto: true, balas: 0, coice: 0, emp: 3, mob: 1, comp: 0, som: 150 },
   { nome: 'Mísseis',         desc: 'Teleguiados: perseguem quem estiver na mira', slot: 2, missil: true, alcance: 999, dano: 85, cad: 0.9, pente: 4, rec: 2.8, hip: 0, ads: 0, bloom: 0, zoom: 62, auto: false, balas: 1, coice: 0.05, emp: 6, mob: 1, comp: 0.7, tiro: [600, 0.5, 90] },
   // modelo feito por um amigo (assets/amigo/PulseRifle.glb). rajada = tiros por clique; cad = intervalo dentro da rajada
@@ -544,8 +565,8 @@ const TEX = {
   }),
   reboco: () => texturaProc((g, w, h) => {
     g.fillStyle = '#f7f7f7'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 25; i++) { g.fillStyle = `rgba(0,0,0,${0.015 + Math.random() * 0.02})`; g.beginPath(); g.arc(Math.random() * w, Math.random() * h, 20 + Math.random() * 50, 0, 7); g.fill(); }
-    ruidoTex(g, w, h, 900, 236, 255);
+    for (let i = 0; i < 25; i++) { g.fillStyle = `rgba(0,0,0,${0.006 + Math.random() * 0.008})`; g.beginPath(); g.arc(Math.random() * w, Math.random() * h, 20 + Math.random() * 50, 0, 7); g.fill(); }
+    ruidoTex(g, w, h, 700, 242, 255);
   }),
   tabua: () => texturaProc((g, w, h) => {
     for (let i = 0; i < 4; i++) {
@@ -683,7 +704,9 @@ const SH = {
   dado:    { x: -3.5, z: -18,   raio: 1.9, txt: 'Rolar os dados' },
   baseado: { x: -8.5, z: -24.8, raio: 2,   txt: 'Fumar um' },
   pc:      { x: 10.3, z: -18.0, raio: 1.5, txt: 'Usar o computador' },
-  gato:    { x: 0,    z: 0,     raio: 0,   txt: 'Fazer carinho no gato' },   // o gato anda: a distância é vista à parte
+  gato:    { x: 0,    z: 0,     raio: 0,   txt: 'Fazer carinho no gato' },
+  bolar:   { x: -8,   z: -23.4, y: 3.6, raio: 1.9, txt: 'Bolar um (minigame)' },             // andar de cima
+  caixao:  { x: 8.5,  z: -23.3, y: 3.6, raio: 2,   txt: 'Abrir o caixão' },   // o gato anda: a distância é vista à parte
 };
 function mapaCasa() {
   casaViva = { copas: [], fonte: null, ovo: null };
@@ -704,15 +727,46 @@ function mapaCasa() {
   caixa(1.2 + lado / 2, cz + P / 2, lado, E, A, BRANCO);
   caixa(0, cz + P / 2, 2.4, E, A - 2.4, BRANCO, 2.4);                            // verga em cima da porta
   caixa(5, cz - 2.5, E, 7, A, BRANCO);                                           // parede do quarto (o alvo de dardos fica nela)
-  caixa(0, cz, L, P, 0.2, BRANCO, A);                                            // laje
-  const telhado = new THREE.Mesh(new THREE.ConeGeometry((L / 2 + 0.2) * Math.SQRT2, 3.4, 4), M(TELHA));
-  telhado.rotation.y = Math.PI / 4; telhado.scale.z = P / L; telhado.position.set(0, A + 1.9, cz);
+  // laje entre os andares, com o buraco da escada (x -4,8 a -0,8 · z -27,8 a -26,6)
+  const A2 = A + 0.2, H2 = 3, ESC = 0x6f4523, CORR = 0x3f2a1a, MOLD = 0x5b3a22;
+  caixa(-8.4, cz, 7.2, P, 0.2, BRANCO, A); caixa(5.6, cz, 12.8, P, 0.2, BRANCO, A); caixa(-2.8, -21.3, 4, 10.6, 0.2, BRANCO, A);
+  for (let i = 0; i < 12; i++) caixa(-4.45 + i * 0.3, -27.2, 0.3, 1.2, 0.3 * (i + 1), ESC);   // escada: 12 degraus de 30 cm
+  caixa(-2.8, -26.55, 4, 0.08, 1, CORR, A2); caixa(-4.84, -27.2, 0.08, 1.2, 1, CORR, A2);  // guarda-corpo do buraco
+  enfeite(cx(4, 0.06, 0.1, M(MOLD), -2.8, A2 + 1.02, -26.55));
+  // andar de cima: paredes de 3 m, porta pra sacada no meio da frente
+  caixa(0, cz - P / 2, L, E, H2, BRANCO, A2);
+  caixa(-L / 2, cz, E, P, H2, BRANCO, A2); caixa(L / 2, cz, E, P, H2, BRANCO, A2);
+  caixa(-1.2 - lado / 2, cz + P / 2, lado, E, H2, BRANCO, A2); caixa(1.2 + lado / 2, cz + P / 2, lado, E, H2, BRANCO, A2);
+  caixa(0, cz + P / 2, 2.4, E, H2 - 2.3, BRANCO, A2 + 2.3);
+  plano(7, P - 0.4, MAD, -8.4, A2 + 0.02, cz); plano(12.6, P - 0.4, MAD, 5.6, A2 + 0.02, cz); plano(4, 10.4, MAD, -2.8, A2 + 0.02, -21.3);
+  // sacada em cima da porta (vira o alpendre de quem entra), com colunas e grade
+  caixa(0, -15.2, 6.4, 1.6, 0.2, MAD, A);
+  for (const x of [-3.1, 3.1]) caixa(x, -14.55, 0.22, 0.22, A, MOLD);
+  caixa(0, -14.45, 6.4, 0.08, 1, CORR, A2); caixa(-3.16, -15.2, 0.08, 1.6, 1, CORR, A2); caixa(3.16, -15.2, 0.08, 1.6, 1, CORR, A2);
+  for (let i = 0; i < 13; i++) enfeite(cx(0.05, 0.9, 0.05, M(CORR), -3 + i * 0.5, A2 + 0.45, -14.45));
+  // telhado (dupla face: de dentro do andar de cima também se vê), cumeeira e chaminé
+  const telhado = new THREE.Mesh(new THREE.ConeGeometry((L / 2 + 0.6) * Math.SQRT2, 3.6, 4), new THREE.MeshLambertMaterial({ color: TELHA, flatShading: true, side: THREE.DoubleSide }));
+  telhado.rotation.y = Math.PI / 4; telhado.scale.z = (P + 0.8) / (L + 0.8); telhado.position.set(0, A2 + H2 + 1.8, cz);
   enfeite(telhado);
+  caixa(7.5, -25, 1, 1, 2.2, 0x8b4a3a, A2 + H2 + 0.6);
   plano(L - 0.4, P - 0.4, MAD, 0, 0.02, cz);                                     // piso de madeira
-  for (const x of [-8, 8]) {                                                     // janelas da frente
-    const j = cx(2, 1.1, 0.1, new THREE.MeshBasicMaterial({ color: 0xffe9a8 }), x, 1.6, cz + P / 2 + 0.21);
-    enfeite(j);
+  // acabamento de fora: colunas de madeira nos cantos, rodapé escuro e molduras nas janelas
+  for (const [x, z] of [[-12.1, -28.1], [12.1, -28.1], [-12.1, -15.9], [12.1, -15.9]]) enfeite(cx(0.5, A2 + H2, 0.5, M(MOLD), x, (A2 + H2) / 2, z));
+  for (const [w, d, x, z] of [[L + 0.6, 0.12, 0, -15.74], [L + 0.6, 0.12, 0, -28.26], [0.12, P + 0.6, -12.26, cz], [0.12, P + 0.6, 12.26, cz]]) {
+    enfeite(cx(w, 0.55, d, M(0x7a5a44), x, 0.27, z));                             // rodapé
+    enfeite(cx(w, 0.18, d, M(MOLD), x, A + 0.1, z));                              // faixa entre os andares
   }
+  const vidro = new THREE.MeshBasicMaterial({ color: 0xffe9a8 });
+  const janela = (x, y, z, giro) => {
+    const g = new THREE.Group();
+    g.add(cx(2.3, 1.4, 0.1, M(MOLD), 0, 0, 0), cx(2, 1.1, 0.12, vidro, 0, 0, 0), cx(0.08, 1.1, 0.14, M(MOLD), 0, 0, 0), cx(2, 0.08, 0.14, M(MOLD), 0, 0, 0), cx(2.5, 0.12, 0.3, M(MOLD), 0, -0.75, 0.08));
+    g.position.set(x, y, z); g.rotation.y = giro || 0;
+    enfeite(g);
+  };
+  for (const x of [-8, 8]) { janela(x, 1.6, -15.78); janela(x, A2 + 1.5, -15.78); janela(x, 1.7, -28.22, Math.PI); janela(x, A2 + 1.5, -28.22, Math.PI); }
+  for (const s of [-1, 1]) { janela(s * 12.22, 1.7, cz, s * Math.PI / 2); janela(s * 12.22, A2 + 1.5, cz, s * Math.PI / 2); }
+  enfeite(cx(2.7, 0.15, 0.2, M(MOLD), 0, 2.45, -15.75)); enfeite(cx(0.15, 2.4, 0.2, M(MOLD), -1.27, 1.2, -15.75)); enfeite(cx(0.15, 2.4, 0.2, M(MOLD), 1.27, 1.2, -15.75));  // batente da porta
+  montarAndarDeCima(A2);
   // sala de TV: sofá encostado no fundo, mesinha com o cinzeiro, tapete e TV no rack
   caixa(-8.5, cz - 5, 4, 1.2, 0.5, 0x3b5b8c); caixa(-8.5, cz - 5.6, 4, 0.4, 1.2, 0x3b5b8c);
   caixa(SH.baseado.x, SH.baseado.z, 2.2, 1.1, 0.45, MAD);
@@ -1353,19 +1407,28 @@ const POSES_KATANA = [
   [[-0.3, -0.06, -0.5, 1.3, 0.9], [0.02, -0.2, -0.5, 0.2, -0.4], [0.36, -0.38, -0.45, -0.6, -1.1]],    // da esquerda pra direita
   [[0.15, -0.25, -0.3, 0.1, 0], [0.05, -0.15, -0.75, 0.05, 0], [0.05, -0.15, -0.8, 0.05, 0]],           // estocada
 ];
+let vmK = null;                         // pose atual da katana (posição + giro), suavizada
 function brilhoEnergia(raiz, k) {      // acende o emissivo das peças da Pulse Rifle
   raiz.traverse(n => { if (n.userData.energia) n.material.emissiveIntensity = k; });
 }
 function poseVM(dt) {
   if (atividade === 'dardos' || baseado) { poseItemVM(); return; }
-  if (ARMAS[armaIdx()].melee) {         // katana: erguida, ou 3 poses secas de corte (sem suavizar)
-    const t = T - eu.tTiro, f = Math.floor(t / 0.08);
-    const passo = noChao && Math.hypot(vel.x, vel.z) > 0.8 ? [0, -0.02, 0, -0.02][Math.floor(T * 7) % 4] : 0;
-    const p = t >= 0 && f < 3
-      ? POSES_KATANA[eu.combo | 0][f]
-      : [0.3, -0.36 + passo, -0.5, 0.5, -0.55];       // parada: lâmina baixa, atravessada
-    vm.position.set(p[0], p[1], p[2]);
-    vm.rotation.set(p[3], p[4], 0);
+  if (ARMAS[armaIdx()].melee) {         // katana: o golpe desliza pelas 3 poses (rápido no começo, freando no fim)
+    const t = T - eu.tTiro, dur = (eu.combo === 2 ? 0.26 : 0.22) * (ultAtiva() ? 0.7 : 1), K = POSES_KATANA[eu.combo | 0];
+    const passo = noChao && Math.hypot(vel.x, vel.z) > 0.8 ? Math.sin(T * 9) * 0.015 : 0;
+    const golpe = t >= 0 && t < dur;
+    let alvo;
+    if (T - tParry < 0.3)                               // guarda do parry: lâmina deitada na frente; treme ao bloquear
+      alvo = [0.02, -0.13, -0.42, 0.12, 0, 1.45 + (T - tParryOk < 0.18 ? Math.sin(T * 90) * 0.1 : 0)];
+    else if (golpe) {
+      const k = t / dur, e = 1 - Math.pow(1 - k, 3), seg = Math.min(1.999, e * 2), i = Math.floor(seg), f = seg - i;
+      alvo = K[i].map((v, j) => v + (K[i + 1][j] - v) * f).concat(0);
+    } else alvo = [0.3, -0.36 + passo, -0.5, 0.5, -0.55, 0.05 * Math.sin(T * 1.5)];   // parada: lâmina baixa, atravessada, respirando
+    const r = golpe || T - tParry < 0.3 ? 1 - Math.exp(-60 * dt) : 1 - Math.exp(-12 * dt);   // volta pra guarda mais macio
+    vmK = vmK || alvo.slice();
+    for (let j = 0; j < 6; j++) vmK[j] += (alvo[j] - vmK[j]) * r;
+    vm.position.set(vmK[0] + balancoX * 0.6, vmK[1] + balancoY * 0.6, vmK[2]);
+    vm.rotation.set(vmK[3], vmK[4], vmK[5]);
     vmClarao.visible = false;
     return;
   }
@@ -1488,8 +1551,11 @@ const SPAWNS_CASA = [[-10, 2], [10, 2], [0, 12], [-8, -8], [8, -8], [-8, 9], [8,
 let tChao = -9, tPulo = -9, baque = 0, tremor = 0, alvoTravado = 0;
 let liberado = false;                           // classe Fonterector destrancada neste navegador?
 try { liberado = localStorage.getItem('fonterector-robo') === '1'; } catch (e) {}
-function destrancar(i) {         // o Fonterector só destranca pelo segredo da Safe House (PC do quarto)
-  return !PERSONAGENS[i].trancado || liberado;
+let victorLiberado = false;                     // Victor Gomes: libera no desafio de código do PC da Safe House
+try { victorLiberado = localStorage.getItem('fonterector-victor') === '1'; } catch (e) {}
+const bloqueado = p => (p.trancado && !liberado) || (p.secreto && !victorLiberado);
+function destrancar(i) {         // Fonterector e Victor só destrancam na Safe House (segredo e desafio do PC)
+  return !bloqueado(PERSONAGENS[i]);
 }
 function destrancarAntigo(i) {
   if (!PERSONAGENS[i].trancado || liberado) return true;
@@ -1502,7 +1568,7 @@ function destrancarAntigo(i) {
 let escolha = { c: 1, p: 0, s: 4 };
 try {
   const g = JSON.parse(localStorage.getItem('fonterector') || 'null');
-  if (g && PERSONAGENS[g.c] && !PERSONAGENS[g.c].oculto && (!PERSONAGENS[g.c].trancado || liberado) && ARMAS[g.p] && ARMAS[g.p].slot === 0 && ARMAS[g.s] && ARMAS[g.s].slot === 1) escolha = g;
+  if (g && PERSONAGENS[g.c] && !PERSONAGENS[g.c].oculto && !bloqueado(PERSONAGENS[g.c]) && ARMAS[g.p] && ARMAS[g.p].slot === 0 && ARMAS[g.s] && ARMAS[g.s].slot === 1) escolha = g;
 } catch (e) {}
 const armaFixa = () => PERSONAGENS[escolha.c].arma;       // undefined = classe escolhe as armas
 const armaIdx = () => armaFixa() !== undefined ? armaFixa() : slot === 0 ? escolha.p : escolha.s;
@@ -1545,7 +1611,7 @@ function hud() {
   if (modo === 'ondas') t = 'ONDA ' + ondaN + '  ·  FONTERECTOR ' + baseVida + '%  ·  ' + t;
   $('placar').textContent = modo !== 'arcade' || outros.size ? t : 'Sozinho na sala — B chama um bot · Esc abre o menu';
   const A = ARMAS[armaIdx()];
-  if (A.melee) $('municao').innerHTML = (T - tDash > DASH_CD ? 'DASH' : '· · ·') + '<small>KATANA · SHIFT OU BOTÃO DIREITO</small>';
+  if (A.melee) $('municao').innerHTML = (T - tDash > DASH_CD ? 'DASH' : '· · ·') + '<small>KATANA · SHIFT DASH · DIREITO PARRY · X ULTIMATE</small>';
   else $('municao').innerHTML = (tRec > 0 ? '…' : municao[slot]) + ' / ' + A.pente + '<small>' + A.nome.toUpperCase() + (tRec > 0 ? ' · RECARREGANDO' : '') + '</small>';
 }
 function aviso(txt, ms) {
@@ -1897,7 +1963,8 @@ function desenharLoadout() {
     el.innerHTML = '';
     itens.forEach(([i, it]) => {
       const b = document.createElement('button');
-      b.className = 'op' + (i === sel ? ' sel' : '') + (it.trancado && !liberado ? ' bloq' : '');
+      b.className = 'op' + (i === sel ? ' sel' : '') + (it.vida && bloqueado(it) ? ' bloq' : '');
+      if (it.vida && bloqueado(it)) b.dataset.trava = it.secreto ? '🔒 Secreto · desafio de código no PC da Safe House' : '🔒 Desbloqueie na Safe House';
       b.innerHTML = '<b>' + it.nome + '</b><span>' + it.desc + '</span><span>' + texto(it) + '</span>';
       b.onclick = () => { aoEscolher(i); desenharLoadout(); };
       el.append(b);
@@ -2061,6 +2128,8 @@ function tratar(m) {
   } else if (m.t === 'fx') {
     const ps = (m.ps || []).map(p => new V3().fromArray(p));
     if (m.k === 'nevoa') ps.forEach(p => nevoa(p, 0x7c3aed));
+    if (m.k === 'parry' && ps[0]) { faiscas(ps[0], 0xfff1a8, 18, 5); som(1500, 0.15, 0.12 * Math.max(0, 1 - ps[0].distanceTo(pos) / 40), 'square'); if (ps[1]) rastro(ps[0], ps[1], 9); }
+    if (m.k === 'onda' && ps[0] && ps[1]) { novaOnda(ps[0], ps[1].normalize(), m.c | 0, false); o.tTiro = T; }
     if (m.k === 'pisao' && ps[0]) { anelCorte(ps[0], 0xffb347); tremor = Math.max(tremor, 0.5 * Math.max(0, 1 - ps[0].distanceTo(pos) / 20)); }
     if (m.k === 'giro' && ps[0]) { anelCorte(ps[0], 0xbfe9ff); o.tTiro = T; }
     if (m.k === 'furia' && ps[0]) { marcaChao(ps[0], 0x8fd3ff, 0.6); setTimeout(() => quedaRaios(ps[0]), 600); }
@@ -2080,6 +2149,8 @@ function tratar(m) {
     rolarDados(m.r.slice(0, 2).map(v => Math.min(6, Math.max(1, v | 0))), m.s | 0, new V3().fromArray(m.o), m.id);
   } else if (m.t === 'fumou' && Array.isArray(m.p) && Array.isArray(m.d)) {
     baforada(new V3().fromArray(m.p), new V3().fromArray(m.d));
+  } else if (m.t === 'hit' && m.to === meuId && !morto && modo !== 'safe' && T - tParry < 0.3 && ehVictor()) {
+    refletir(m, m.id === meuId ? null : outros.get(m.id));   // parry: não leva o dano e devolve
   } else if (m.t === 'hit' && m.to === meuId && !morto && modo !== 'safe') {
     vida -= m.dano * (skillAtiva(0) ? 0.4 : 1); tDano = T;      // Brutus com escudo leva 60% menos
     vel.x += m.e[0]; vel.y += m.e[1]; vel.z += m.e[2];
@@ -2140,6 +2211,7 @@ addEventListener('keydown', e => {
   if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyE') querDash = true;
   if (e.code === 'KeyR') recarregar();
   if (e.code === 'KeyF') usarSkill();
+  if (e.code === 'KeyX') usarUlt();
   if (e.code === 'KeyC') querDeslizar = true;
   if (e.code === 'Digit1') trocar(0);
   if (e.code === 'Digit2') trocar(1);
@@ -2152,7 +2224,7 @@ addEventListener('keyup', e => teclas[e.code] = false);
 tela.addEventListener('mousedown', e => {
   if (document.pointerLockElement !== tela) { travarMouse(); return; }
   if (e.button === 0) atirando = true;
-  if (e.button === 2) { botaoDir = true; querDash = true; }
+  if (e.button === 2) { botaoDir = true; if (ehVictor()) querParry = true; else querDash = true; }
 });
 addEventListener('mouseup', e => {
   if (e.button === 0) { atirando = false; gatilho = true; }
@@ -2163,7 +2235,7 @@ addEventListener('wheel', () => { if (!baseado && !atividade) trocar(1 - slot); 
 document.addEventListener('pointerlockchange', () => {
   const travado = document.pointerLockElement === tela;
   if (!travado) { atirando = false; botaoDir = false; }
-  if (!fora) { if (travado) $('menu').hidden = true; else if (atividade !== 'pc') abrirMenu(); }     // soltou o mouse (Esc) = menu de pausa
+  if (!fora) { if (travado) $('menu').hidden = true; else if (atividade !== 'pc' && atividade !== 'bolar') abrirMenu(); }     // soltou o mouse (Esc) = menu de pausa
 });
 addEventListener('mousemove', e => {
   if (document.pointerLockElement !== tela) return;
@@ -2231,7 +2303,7 @@ function mover(dt) {
   agachado = !!teclas.KeyC && noChao;       // segurar C (Ctrl não: Ctrl+W fecha a aba do navegador)
   mirando = botaoDir && tRec <= 0 && tTroca <= 0 && !P.dash;
   correndo = !!(teclas.ShiftLeft || teclas.ShiftRight) && a > 0 && !mirando && !atirando && noChao && !P.dash && !agachado;
-  const v = VEL * P.vel * A.mob * (agachado || mirando ? 0.5 : correndo ? 1.5 : 1) * (skillAtiva(1) ? 1.35 : 1) * (1 - 0.06 * chapado) * (temPoder('vel') ? 1.7 : 1);
+  const v = VEL * P.vel * A.mob * (agachado || mirando ? 0.5 : correndo ? 1.5 : 1) * (skillAtiva(1) ? 1.35 : 1) * (1 - 0.06 * chapado) * (temPoder('vel') ? 1.7 : 1) * (ultAtiva() ? 1.45 : 1);
   let wx = fx * a - fz * l, wz = fz * a + fx * l;
   const n = Math.hypot(wx, wz) || 1;
   wx = wx / n * v; wz = wz / n * v;
@@ -2257,6 +2329,9 @@ function mover(dt) {
     if (T - tDash < 0.16) { vel.x = dashDir.x * 26; vel.z = dashDir.z * 26; vel.y = Math.max(vel.y, 0); }
   }
   querDash = false;
+  if (querParry) { tentarParry(); querParry = false; }
+  if (P.dash && querPular && !noChao && T - tWallJ > 0.3 && wallJump()) querPular = false;   // Victor: pulo na parede
+  if (P.dash && T - tDash < 0.2) rastroDash();
   if (querPular) tPulo = T;                             // guarda o aperto por 0,12 s: apertou um tico antes de pousar, pula
   if (T - tPulo < 0.12 && noChao && vel.y <= 0.5) { vel.y = PULO * (temPoder('pulo') ? 1.8 : 1) * (temPoder('gig') ? 1.2 : 1); tPulo = -9; tChao = -9; noChao = false; }                // um pulo por aperto: sem bunny hop
   querPular = false;
@@ -2341,7 +2416,9 @@ function golpear(A) {
   comboN = T - tUltGolpe < 0.8 ? (comboN + 1) % 3 : 0;
   tUltGolpe = T;
   eu.tTiro = T; eu.combo = comboN;
-  tCad = comboN === 2 ? 0.55 : 0.3;
+  tCad = (comboN === 2 ? 0.55 : 0.3) * (ultAtiva() ? 0.6 : 1);
+  rastroCorte(comboN, ultAtiva());
+  if (ultAtiva()) lancarOnda(comboN);
   const dano = [55, 55, 90][comboN], alcance = [3.2, 3.2, 4.2][comboN], abre = [0.35, 0.35, 0.8][comboN];
   const fx = -Math.sin(yaw), fz = -Math.cos(yaw), emp = A.emp * (comboN === 2 ? 1.8 : 1);
   if (comboN === 2) { vel.x += fx * 9; vel.z += fz * 9; }       // estocada dá um passo à frente
@@ -2358,7 +2435,7 @@ function golpear(A) {
     sangue(new V3(o.g.position.x, o.g.position.y + 1.2, o.g.position.z), 0xbfe9ff);
     acertou = true;
   }
-  if (acertou) { tremor = Math.max(tremor, 0.08); som(160, 0.12, 0.3, 'square'); }   // "peso" do acerto
+  if (acertou) { tremor = Math.max(tremor, 0.08); som(160, 0.12, 0.3, 'square'); ultCarga = Math.min(1, ultCarga + 0.08); }   // "peso" do acerto
 }
 
 // ───────── Raio do Felipe Smite Lime ─────────
@@ -2736,6 +2813,7 @@ function definirModo(v) {         // só o host: limpa bots e zumbis e avisa a s
 function aplicarModo() {
   monumento.visible = modo === 'ondas';
   if (atividade === 'pc') $('pc').hidden = true;
+  if (atividade === 'bolar') $('bolar').hidden = true;
   cutscene = null; document.body.classList.remove('cinema');
   atividade = null; baseado = 0; $('sono').style.opacity = 0;      // a casa vai sumir: larga a sinuca, a cama, o baseado
   montarMapa(modo === 'safe' ? 'casa' : 'industrial');
@@ -3158,14 +3236,15 @@ const MAD_CASA = 0x8a5a2b;
 
 // ── interação (tecla E) ──
 function pontoPerto() {
-  if (mapaAtual !== 'casa' || morto || fora || pos.y > 1) return null;
+  if (mapaAtual !== 'casa' || morto || fora) return null;
   let melhor = null, dm = 1e9;
   for (const k in SH) {
     const p = SH[k], d = Math.hypot(pos.x - p.x, pos.z - p.z);
+    if (Math.abs(pos.y - (p.y || 0)) > 1) continue;                        // cada coisa no seu andar
     if (d < p.raio && d < dm) { dm = d; melhor = k; }
   }
   const g = casaViva.gato;
-  if (g && Math.hypot(pos.x - g.position.x, pos.z - g.position.z) < Math.min(1.8, dm)) melhor = 'gato';
+  if (g && pos.y < 1 && Math.hypot(pos.x - g.position.x, pos.z - g.position.z) < Math.min(1.8, dm)) melhor = 'gato';
   return melhor;
 }
 function interagir() {
@@ -3176,6 +3255,7 @@ function interagir() {
   if (k === 'baseado') { if (baseado) apagarBaseado(); else acender(); return true; }
   if (k === 'dado') { jogarDados(); return true; }
   if (k === 'gato') { carinho(); return true; }
+  if (k === 'caixao') { abrirCaixao(); return true; }
   entrarAtividade(k);
   return true;
 }
@@ -3192,6 +3272,8 @@ function entrarAtividade(k) {
     limparRodada();
   } else if (k === 'pc') {
     abrirPC();
+  } else if (k === 'bolar') {
+    abrirBolar();
   } else if (k === 'sinuca') {
     const br = sinuca.bolas[0];
     yaw = Math.atan2(-(MESA.x + br.x - pos.x), -(MESA.z + br.z - pos.z)); pitch = -0.6;   // olhando pra branca, de onde estava
@@ -3209,6 +3291,7 @@ function sairAtividade() {
   if (a === 'sinuca') { sinuca.forca = 0; pitch = 0; }
   $('sono').style.opacity = 0;
   querPular = false; querDash = false; querDeslizar = false; atirando = false;
+  if (a === 'bolar') { $('bolar').hidden = true; cancelAnimationFrame(BL.raf); pitch = 0; travarMouse(); }
   if (a === 'pc') { $('pc').hidden = true; pitch = 0; if (pc.trab) { pc.trab.terminate(); pc.trab = null; } travarMouse(); }
   montarVM();
 }
@@ -3241,8 +3324,8 @@ function cameraAtividade(fov) {
     camera.lookAt(SH.cama.x, 0.6, SH.cama.z - 1.1);
     return 60;
   }
-  if (atividade === 'pc') {
-    camera.rotation.set(pitch, yaw, 0); camera.position.set(pos.x, OLHO, pos.z);
+  if (atividade === 'pc' || atividade === 'bolar') {
+    camera.rotation.set(pitch, yaw, 0); camera.position.set(pos.x, pos.y + OLHO, pos.z);
     return 60;
   }
   if (atividade === 'dardos') {                     // mão balança: a mira passeia (e passeia muito mais chapado)
@@ -3300,7 +3383,7 @@ function atualizarCasa(dt) {
       '<div class="forca"><i style="width:' + Math.round(sinuca.forca * 100) + '%"></i></div>';
   } else if (baseado) info = 'BASEADO  ·  clique puxa (' + baseado + (baseado > 1 ? ' puxadas' : ' puxada') + ')  ·  E apaga';
   if (info !== ultInfo) { ultInfo = info; $('jogoInfo').innerHTML = info; }
-  $('mira').style.display = atividade === 'cama' || atividade === 'sinuca' || atividade === 'pc' ? 'none' : '';
+  $('mira').style.display = atividade === 'cama' || atividade === 'sinuca' || atividade === 'pc' || atividade === 'bolar' ? 'none' : '';
   $('municao').style.visibility = atividade || baseado ? 'hidden' : '';
 }
 
@@ -3625,8 +3708,10 @@ function animarDados(dt) {
 
 // ── baseado ──
 let vmBrasa = null, vmBrilho = null;
-function acender() {
-  baseado = 6; tPuxada = -9; gatilho = false;
+let forcaBaseado = 1;
+function acender(nota) {          // nota do minigame (0 a 100): mais puxadas e mais brisa. Sem nota = o da mesinha
+  nota = nota === undefined ? 50 : nota;
+  baseado = 4 + Math.round(nota / 25); forcaBaseado = 0.5 + nota / 100; tPuxada = -9; gatilho = false;
   ruido(0.12, 5000, 0.15); setTimeout(() => ruido(0.4, 1200, 0.08), 150);     // isqueiro: risco e chama
   aviso('Acendeu um\nClique puxa  ·  E apaga', 2200);
   montarVM();
@@ -3650,7 +3735,7 @@ function puxar() {
     mandar({ t: 'fumou', p: arr(p, 2), d: arr(d, 2) });
     if (Math.random() < 0.3) for (let i = 0; i < 3; i++) setTimeout(() => ruido(0.12, 900, 0.18), i * 230);   // cof cof cof
     const antes = Math.ceil(chapado);
-    chapado = Math.min(5, chapado + 1);
+    chapado = Math.min(5, chapado + forcaBaseado);
     if (Math.ceil(chapado) !== antes || chapado >= 5) aviso(FRASES_BRISA[Math.ceil(chapado)], 1800);
     if (fim) { setTimeout(() => aviso('O baseado acabou', 1500), 1900); montarVM(); }
   }, 1150);
@@ -3880,7 +3965,7 @@ function montarVidaCasa() {
 
   // pôsteres
   quadro2D(1.1, 1.46, poster([['FONTERECTOR', 34, 46], ['THE GAME', 22, 84], ['◉ ◉', 70, 170, '#facc15'], ['▬▬', 40, 230, '#facc15'], ['BASEADO EM FATOS', 16, 290], ['QUE AINDA VÃO ACONTECER', 13, 312]], ['#7f1d1d', '#1c0606'], '#fecaca', '#d4a017'), -8.5, 2.35, -27.78);
-  quadro2D(0.9, 1.2, poster([['É', 90, 90], ['NOIS', 80, 180], ['tamo junto', 24, 270, '#111']], ['#fde047', '#f97316'], '#7c2d12', '#111'), -3, 2.2, -27.78);
+  quadro2D(0.9, 1.2, poster([['É', 90, 90], ['NOIS', 80, 180], ['tamo junto', 24, 270, '#111']], ['#fde047', '#f97316'], '#7c2d12', '#111'), 1.2, 2.2, -27.78);
   quadro2D(0.9, 1.2, poster([['SINUCA', 40, 70], ['🎱', 90, 170], ['sem tacada', 24, 255], ['sem glória', 24, 285]], ['#14532d', '#052e16'], '#dcfce7', '#5b3a1a'), 3, 2.2, -27.78);
   quadro2D(0.9, 1.2, poster([['?', 150, 130, '#a78bfa'], ['O SEGREDO', 26, 240], ['MORA NO CÓDIGO', 20, 272], ['(4 dígitos)', 18, 305, '#a1a1aa']], ['#1e1b4b', '#020617'], '#e0e7ff', '#312e81'), 8.2, 2.2, -27.78);
   quadro2D(1.6, 0.9, texCanvas(256, 144, (g) => {              // quadro de paisagem na parede lateral
@@ -3959,6 +4044,7 @@ function desenharTV() {
 let tPiu = 0;
 function atualizarVida(dt) {
   const V = casaViva, tg = Date.now() / 1000;
+  animarCaixao();
   for (const c of V.copas) { c.rotation.z = Math.sin(T * 1.1 + c.position.x) * 0.035; c.rotation.x = Math.sin(T * 0.8 + c.position.z) * 0.025; }
   V.nuvens.rotation.y += dt * 0.004;
   for (const p of V.passaros) {
@@ -4061,6 +4147,13 @@ const LIBS_PC = {
 };
 const LINGS = { py: ['python', 'Python', 'python3 meme.py'], lua: ['lua', 'Lua', 'lua meme.lua'], java: ['java', 'Java', 'javac Meme.java && java Meme'] };
 const ARQUIVOS_PADRAO = {
+  'desafio.py': `# DESAFIO: imprima de 1 a 30, um por linha.
+# Múltiplo de 3 -> Fonte, de 5 -> Rector, dos dois -> Fonterector.
+# Termine e clique em Verificar na aba do troféu. Prêmio: Victor Gomes.
+
+for n in range(1, 31):
+    print(n)   # isso aqui ainda tá errado ;)
+`,
   'meme.py': `# meme.py: aperte Ctrl+Enter (ou o botão ▶) pra rodar
 import random
 
@@ -4238,7 +4331,7 @@ function escreverPC(txt, cls) {
   while (s.childNodes.length > 400) s.firstChild.remove();
   s.scrollTop = s.scrollHeight;
 }
-function rodarPC() {
+function rodarPC(aoTerminar) {        // aoTerminar(saída, erro): usado pelo desafio
   const [ling, , cmd] = lingDe(pc.atual), codigo = pc.arquivos[pc.atual], t0 = performance.now();
   escreverPC('\n$ ' + cmd + '\n', 'cmd');
   if (pc.trab) pc.trab.terminate();
@@ -4246,12 +4339,14 @@ function rodarPC() {
   const w = pc.trab = new Worker(pc.url);
   if (LIBS_PC[ling].length) escreverPC('(carregando o interpretador…)\n', 'dim');
   const parar = msg => { clearTimeout(limite); w.terminate(); if (pc.trab === w) pc.trab = null; if (msg) escreverPC(msg, 'erro'); };
-  const limite = setTimeout(() => parar('\n[tempo esgotado em 8 s: loop infinito? clássico]\n'), 8000);
+  let saida = '';
+  const limite = setTimeout(() => { parar('\n[tempo esgotado em 8 s: loop infinito? clássico]\n'); if (typeof aoTerminar === 'function') aoTerminar(null); }, 8000);
   w.onmessage = ev => {
     const d = ev.data;
-    if (d.o !== undefined) escreverPC(d.o);
+    if (d.o !== undefined) { escreverPC(d.o); saida += d.o; }
     if (!d.fim) return;
     parar();
+    if (typeof aoTerminar === 'function') aoTerminar(saida, d.erro);
     if (d.erro) escreverPC(d.erro + '\n→ ' + ERROS_MEME[Math.floor(Math.random() * ERROS_MEME.length)] + '\n', 'erro');
     else escreverPC('[pronto em ' + Math.round(performance.now() - t0) + ' ms]\n', 'ok');
   };
@@ -4282,6 +4377,7 @@ $('pc').addEventListener('click', e => {
   if (b.id === 'pcLimpar') $('pcSaida').textContent = '';
   if (b.id === 'pcFechar') fecharPC();
   if (b.id === 'pcAbrir') tentarSegredo();
+  if (b.id === 'pcVerificar') verificarDesafio();
   if (b.id === 'pcReset') { pc.arquivos[pc.atual] = ARQUIVOS_PADRAO[pc.atual]; salvarPC(); desenharPC(); }
 });
 $('pcCodigo').addEventListener('input', () => { pc.arquivos[pc.atual] = $('pcCodigo').value; salvarPC(); colorirPC(); });
@@ -4658,6 +4754,344 @@ function barraChefe() {
   el.firstElementChild.nextElementSibling.firstElementChild.style.width = Math.max(0, pc * 100) + '%';
 }
 
+// ───────── Andar de cima: a mesa de bolar e o caixão ─────────
+function montarAndarDeCima(y) {
+  const V = casaViva, mMad = M(0x5b3a22);
+  // canto da erva: mesinha baixa, pufes, bandeja, dichavador, pote, sedas e um pôster
+  const B = SH.bolar;
+  caixa(B.x, B.z - 1.1, 1.8, 0.9, 0.45, 0x5b3a22, y);
+  enfeite(cx(0.9, 0.03, 0.55, M(0x14532d), B.x, y + 0.47, B.z - 1.1));                       // bandeja
+  const dich = enfeite(new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.08, 14), M(0x22c55e)));
+  dich.position.set(B.x - 0.25, y + 0.53, B.z - 1.1);
+  const pote = enfeite(new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.18, 12), new THREE.MeshLambertMaterial({ color: 0xbbf7d0, transparent: true, opacity: 0.55 })));
+  pote.position.set(B.x + 0.3, y + 0.57, B.z - 1.1);
+  enfeite(cx(0.14, 0.01, 0.07, M(0xfef3c7), B.x + 0.05, y + 0.49, B.z - 1.0));              // sedas
+  for (const [dx, cor] of [[-1.3, 0x7c3aed], [1.3, 0x16a34a]]) {
+    const pufe = enfeite(new THREE.Mesh(new THREE.SphereGeometry(0.45, 12, 8), M(cor)));
+    pufe.scale.y = 0.6; pufe.position.set(B.x + dx, y + 0.27, B.z - 0.9);
+  }
+  quadro2D(0.9, 1.2, poster([['🌿', 110, 120], ['RELAXA', 40, 240], ['E BOLA', 34, 285]], ['#14532d', '#052e16'], '#bbf7d0', '#3f2a1a'), B.x, y + 1.8, -27.78);
+  enfeite(new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.4), M(0x166534))).rotation.x = -Math.PI / 2;
+  grupoMapa.children[grupoMapa.children.length - 1].position.set(B.x, y + 0.03, B.z - 0.9);
+  // o caixão: madeira escura, tampa com cruz dourada, velas acesas em volta. Não abre.
+  const C = SH.caixao, cz0 = C.z - 1.2;
+  caixa(C.x, cz0, 2.3, 0.95, 0.6, 0x2b1a12, y);
+  const tampa = new THREE.Group();
+  tampa.add(cx(2.4, 0.1, 1.05, M(0x3b2416), 0, 0, 0), cx(1.1, 0.03, 0.12, M(0xd4a017), -0.2, 0.065, 0), cx(0.12, 0.03, 0.5, M(0xd4a017), -0.45, 0.065, 0));
+  tampa.position.set(C.x, y + 0.65, cz0); tampa.userData.mexe = true;
+  V.tampa = enfeite(tampa);
+  V.velas = [];
+  for (const [dx, dz] of [[-1.5, -0.5], [1.5, -0.5], [-1.5, 0.5], [1.5, 0.5]]) {
+    enfeite(new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.35, 8), M(0xf5f0e1))).position.set(C.x + dx, y + 0.18, cz0 + dz);
+    const ch = new THREE.Sprite(brilho(0xffb347, 0.9));
+    ch.position.set(C.x + dx, y + 0.42, cz0 + dz); ch.scale.setScalar(0.18); ch.userData.mexe = true;
+    V.velas.push(enfeite(ch));
+  }
+  const luzV = new THREE.PointLight(0xff7a3a, 0.7, 9);
+  luzV.position.set(C.x, y + 1.4, cz0); luzV.userData.mexe = true;
+  V.luzVelas = enfeite(luzV);
+  const luzC = new THREE.PointLight(0xffd9a0, 0.6, 16);
+  luzC.position.set(-6, y + 2.6, -22);
+  enfeite(luzC);
+}
+function abrirCaixao() {          // E no caixão: ele treme, apaga as velas um instante e manda o recado
+  const V = casaViva;
+  V.tCaixao = T;
+  som(90, 1.4, 0.3, 'sawtooth'); som(61, 1.8, 0.25, 'sine'); ruido(0.5, 300, 0.25);
+  aviso('O caixão não abre.\n"Escave na praia secreta para acordar o Reze..."', 5000);
+}
+function animarCaixao() {
+  const V = casaViva;
+  if (!V.tampa) return;
+  const k = T - (V.tCaixao || -9);
+  V.tampa.rotation.z = k < 1.2 ? Math.sin(k * 40) * 0.03 * (1 - k / 1.2) : 0;
+  const apaga = k < 1.5 ? 0.15 : 1;
+  V.velas.forEach((v, i) => v.scale.setScalar((0.16 + 0.03 * Math.sin(T * 13 + i * 2)) * apaga));
+  V.luzVelas.intensity = (0.6 + 0.15 * Math.sin(T * 11) + 0.1 * Math.sin(T * 23)) * apaga;
+}
+
+// ───────── Minigame de bolar: dichavar → espalhar na seda → bolar → lamber ─────────
+// Tela 2D num canvas por cima do jogo. A nota final vira a força do baseado.
+const BL = { etapa: 0, giro: 0, angAnt: null, bins: [], pilha: 100, marca: 0, vel: 0.9, sentido: 1, acertos: [], nota: 0, espalhar: 0, apertado: false, mx: 0, my: 0, raf: 0, tAnt: 0, tSom: 0, flash: 0 };
+const ETAPAS_BL = ['DICHAVAR · segure o clique e gire o mouse em círculos', 'ESPALHAR NA SEDA · segure e passe o mouse por toda a seda',
+  'BOLAR · clique (ou Espaço) quando o marcador estiver no verde: 5 vezes', 'LAMBER · clique pra fechar a seda', ''];
+function abrirBolar() {
+  pos.set(SH.bolar.x, SH.bolar.y, SH.bolar.z); yaw = 0; pitch = -0.5;
+  for (const k in teclas) teclas[k] = false;
+  Object.assign(BL, { etapa: 0, giro: 0, angAnt: null, bins: new Array(10).fill(0), pilha: 100, marca: 0, vel: 0.9, sentido: 1, acertos: [], nota: 0, espalhar: 0, apertado: false, tAnt: performance.now(), flash: 0 });
+  $('bolar').hidden = false;
+  if (document.pointerLockElement) document.exitPointerLock();
+  setTimeout(() => $('bolar').focus(), 30);
+  cancelAnimationFrame(BL.raf);
+  BL.raf = requestAnimationFrame(passoBolar);
+}
+function fecharBolar() { if (atividade === 'bolar') sairAtividade(); }
+function cliqueBolar() {
+  if (BL.etapa === 2) {
+    const a = 1 - Math.min(1, Math.abs(BL.marca - 0.5) / 0.5);
+    BL.acertos.push(a); BL.flash = 1;
+    som(a > 0.75 ? 880 : a > 0.45 ? 600 : 220, 0.08, 0.1, a > 0.45 ? 'triangle' : 'square');
+    BL.vel += 0.25;
+    if (BL.acertos.length >= 5) BL.etapa = 3;
+  } else if (BL.etapa === 3) {
+    BL.etapa = 4;
+    ruido(0.35, 1800, 0.12);                                // slurp
+    const tempo = BL.acertos.reduce((a, b) => a + b, 0) / BL.acertos.length;
+    BL.nota = Math.round(100 * (0.2 + 0.4 * BL.espalhar + 0.4 * tempo));
+    [523, 659, 784].forEach((f, i) => setTimeout(() => som(f, 0.12, 0.08, 'triangle'), i * 90));
+  } else if (BL.etapa === 4) {
+    const nota = BL.nota;
+    fecharBolar();
+    acender(nota);
+  }
+}
+function passoBolar(agora) {
+  if ($('bolar').hidden) return;
+  BL.raf = requestAnimationFrame(passoBolar);
+  const dt = Math.min(0.05, (agora - BL.tAnt) / 1000); BL.tAnt = agora;
+  const cv = $('bolarTela'), g = cv.getContext('2d'), W = cv.width, H = cv.height, cx0 = W / 2, cy0 = H / 2 + 10;
+  g.fillStyle = '#1c1410'; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 9; i++) { g.fillStyle = i % 2 ? '#2a1d15' : '#241911'; g.fillRect(0, i * H / 9, W, H / 9); }   // tábuas da mesa
+  if (BL.etapa === 0) {                                     // dichavador visto de cima: a tampa gira com o mouse
+    if (BL.apertado) {
+      const a = Math.atan2(BL.my - cy0, BL.mx - cx0);
+      if (BL.angAnt !== null) {
+        const d = Math.atan2(Math.sin(a - BL.angAnt), Math.cos(a - BL.angAnt));
+        BL.giro += Math.abs(d);
+        if (Math.abs(d) > 0.02 && agora > BL.tSom) { BL.tSom = agora + 90; ruido(0.06, 1200 + Math.random() * 800, 0.05); }
+      }
+      BL.angAnt = a;
+    } else BL.angAnt = null;
+    const prog = Math.min(1, BL.giro / (Math.PI * 2 * 7));
+    g.fillStyle = '#0f3d22'; g.beginPath(); g.arc(cx0, cy0, 150, 0, 7); g.fill();
+    g.fillStyle = '#16a34a'; g.beginPath(); g.arc(cx0, cy0, 136, 0, 7); g.fill();
+    for (let i = 0; i < 40 * (1 - prog) + 4; i++) {          // os buds vão sumindo e a erva moída aparece
+      const a = i * 2.4 + BL.giro * 0.3, r = 30 + (i * 37 % 90);
+      g.fillStyle = i % 3 ? '#4d7c0f' : '#65a30d';
+      g.beginPath(); g.arc(cx0 + Math.cos(a) * r, cy0 + Math.sin(a) * r, 12 * (1 - prog) + 3, 0, 7); g.fill();
+    }
+    g.save(); g.translate(cx0, cy0); g.rotate(BL.giro);
+    g.strokeStyle = '#bbf7d0'; g.lineWidth = 6;
+    for (let i = 0; i < 12; i++) { g.rotate(Math.PI / 6); g.beginPath(); g.moveTo(40, 0); g.lineTo(128, 0); g.stroke(); }
+    g.fillStyle = '#22c55e'; g.beginPath(); g.arc(0, 0, 36, 0, 7); g.fill();
+    g.restore();
+    barraBL(g, W, prog, 'moído');
+    if (prog >= 1) { BL.etapa = 1; som(660, 0.15, 0.08, 'triangle'); }
+  } else if (BL.etapa === 1) {                              // seda: a erva cai onde o mouse passa
+    const x0 = 110, x1 = W - 110, y0 = cy0 - 32, y1 = cy0 + 32;
+    g.fillStyle = '#fef3c7'; g.fillRect(x0, y0, x1 - x0, y1 - y0);
+    g.fillStyle = '#e7d9a8'; g.fillRect(x0, y0, x1 - x0, 8);
+    if (BL.apertado && BL.mx > x0 && BL.mx < x1 && BL.my > y0 - 40 && BL.my < y1 + 40 && BL.pilha > 0) {
+      const b = Math.floor((BL.mx - x0) / (x1 - x0) * 10), q = Math.min(BL.pilha, 35 * dt);
+      BL.bins[b] += q; BL.pilha -= q;
+    }
+    for (let b = 0; b < 10; b++) for (let i = 0; i < BL.bins[b] * 6; i++) {
+      const r = Math.sin(b * 99 + i * 12.9898) * 43758.5453, fr = r - Math.floor(r), r2 = Math.sin(i * 78.233 + b) * 12345.678, fr2 = r2 - Math.floor(r2);
+      g.fillStyle = i % 4 ? '#4d7c0f' : '#84cc16';
+      g.fillRect(x0 + (b + fr) * (x1 - x0) / 10, y0 + 12 + fr2 * (y1 - y0 - 18), 3, 3);
+    }
+    g.fillStyle = '#16a34a'; g.beginPath(); g.ellipse(W / 2, 80, 30 + BL.pilha * 0.6, 14 + BL.pilha * 0.2, 0, 0, 7); g.fill();   // monte no pote
+    barraBL(g, W, 1 - BL.pilha / 100, 'espalhado');
+    if (BL.pilha <= 0.01) {
+      const m = BL.bins.reduce((a, b) => a + b, 0) / 10, dp = Math.sqrt(BL.bins.reduce((a, b) => a + (b - m) * (b - m), 0) / 10);
+      BL.espalhar = Math.max(0, 1 - dp / m);
+      BL.etapa = 2; som(660, 0.15, 0.08, 'triangle');
+    }
+  } else if (BL.etapa >= 2) {                               // bolando: a seda vai virando um cilindro
+    const enrola = BL.etapa === 2 ? BL.acertos.length / 5 : 1, alt = 64 - 40 * enrola, x0 = 140, x1 = W - 140;
+    g.fillStyle = '#fef3c7';
+    g.beginPath(); g.roundRect ? g.roundRect(x0, cy0 - alt / 2, x1 - x0, alt, alt / 2) : g.rect(x0, cy0 - alt / 2, x1 - x0, alt); g.fill();
+    g.fillStyle = '#e7d9a8'; g.fillRect(x0 + 10, cy0 - alt / 2 + 3, x1 - x0 - 20, 4);
+    if (BL.etapa >= 3) { g.fillStyle = '#f59e0b'; g.fillRect(x1 - 6, cy0 - alt / 2, 10, alt); g.fillStyle = '#d6d3d1'; g.fillRect(x0 - 30, cy0 - 8, 32, 16); }   // ponta e filtro
+    if (BL.etapa === 2) {                                   // barra de tempo
+      BL.marca += BL.sentido * BL.vel * dt;
+      if (BL.marca > 1) { BL.marca = 1; BL.sentido = -1; } else if (BL.marca < 0) { BL.marca = 0; BL.sentido = 1; }
+      const bx = 160, bw = W - 320, by = H - 90;
+      g.fillStyle = '#7f1d1d'; g.fillRect(bx, by, bw, 22);
+      g.fillStyle = '#ca8a04'; g.fillRect(bx + bw * 0.3, by, bw * 0.4, 22);
+      g.fillStyle = '#16a34a'; g.fillRect(bx + bw * 0.42, by, bw * 0.16, 22);
+      g.fillStyle = '#fff'; g.fillRect(bx + bw * BL.marca - 3, by - 6, 6, 34);
+      g.font = '700 16px system-ui'; g.textAlign = 'center'; g.fillText('●'.repeat(BL.acertos.length) + '○'.repeat(5 - BL.acertos.length), W / 2, by - 18);
+    }
+    if (BL.etapa === 4) {
+      g.textAlign = 'center'; g.fillStyle = '#fde68a'; g.font = '900 54px system-ui';
+      g.fillText('NOTA ' + BL.nota, W / 2, 110);
+      g.font = '700 20px system-ui'; g.fillStyle = '#fff';
+      g.fillText(BL.nota >= 85 ? 'Obra de arte. Bolador profissional.' : BL.nota >= 65 ? 'Bem bolado, respeito.' : BL.nota >= 45 ? 'Torto, mas fuma.' : 'Parece uma cenoura. Mas é seu.', W / 2, 150);
+      g.font = '600 16px system-ui'; g.fillStyle = '#bbf7d0'; g.fillText('clique pra acender', W / 2, H - 50);
+    }
+  }
+  if (BL.flash > 0) { BL.flash -= dt * 4; g.fillStyle = 'rgba(255,255,255,' + Math.max(0, BL.flash) * 0.15 + ')'; g.fillRect(0, 0, W, H); }
+  $('bolarDica').textContent = ETAPAS_BL[BL.etapa];
+}
+function barraBL(g, W, k, txt) {
+  g.fillStyle = '#0009'; g.fillRect(160, 404, W - 320, 14);
+  g.fillStyle = '#4ade80'; g.fillRect(160, 404, (W - 320) * k, 14);
+  g.fillStyle = '#fff'; g.font = '600 12px system-ui'; g.textAlign = 'center'; g.fillText(Math.round(k * 100) + '% ' + txt, W / 2, 398);
+}
+(() => {
+  const cv = $('bolarTela'), mouse = e => { const r = cv.getBoundingClientRect(); BL.mx = (e.clientX - r.left) / r.width * cv.width; BL.my = (e.clientY - r.top) / r.height * cv.height; };
+  cv.addEventListener('mousedown', e => { mouse(e); BL.apertado = true; if (BL.etapa >= 2) cliqueBolar(); });
+  addEventListener('mouseup', () => { BL.apertado = false; });
+  cv.addEventListener('mousemove', mouse);
+  $('bolar').addEventListener('keydown', e => {
+    e.stopPropagation();
+    if (e.code === 'Escape') fecharBolar();
+    if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) cliqueBolar(); }
+  });
+  $('bolarSair').addEventListener('click', fecharBolar);
+})();
+
+// ───────── Victor Gomes: parry, wall jump, rastro do dash e ultimate ─────────
+// Botão direito = parry (0,3 s): tiro, míssil, raio ou garra que chegar nessa janela não machuca e volta
+// pra quem mandou. Espaço encostado na parede, no ar = wall jump. X com a barra cheia = ultimate:
+// 8 s mais rápido, cortes mais curtos e cada corte solta uma onda de ar que atravessa tudo.
+let tParry = -9, tParryOk = -9, tWallJ = -9, ultCarga = 0, tUltFim = -9, querParry = false, tRastroDash = 0;
+const ehVictor = () => PERSONAGENS[escolha.c].extra === 'victor';
+const ultAtiva = () => T < tUltFim && ehVictor();
+function tentarParry() {
+  if (!ehVictor() || morto || T - tParry < 0.65) return;
+  tParry = T;
+  som(1900, 0.06, 0.06, 'triangle');
+}
+function refletir(m, atacante) {  // levei um golpe na janela do parry
+  tParryOk = T;
+  som(1500, 0.18, 0.18, 'square'); som(2400, 0.12, 0.1, 'triangle'); ruido(0.1, 8000, 0.25);
+  aviso('PARRY!', 700);
+  tremor = Math.max(tremor, 0.12);
+  ultCarga = Math.min(1, ultCarga + 0.2);
+  const eu1 = new V3(pos.x, pos.y + 1.3, pos.z);
+  faiscas(eu1, 0xfff1a8, 22, 5);
+  const ps = [arr(eu1, 1)];
+  const quem = m.id;
+  if (quem !== meuId && atacante && !atacante.morto) {     // devolve o golpe (um pouco mais forte)
+    const a = atacante.g.position, d = Math.hypot(a.x - pos.x, a.z - pos.z) || 1;
+    ferir(meuId, quem, { t: 'hit', to: quem, dano: Math.max(25, m.dano * 1.2), e: [(a.x - pos.x) / d * 6, 2, (a.z - pos.z) / d * 6] });
+    rastro(eu1, new V3(a.x, a.y + 1.2, a.z), 9);
+    ps.push(arr(new V3(a.x, a.y + 1.2, a.z), 1));
+  }
+  mandar({ t: 'fx', k: 'parry', ps });
+}
+function paredePerto() {          // normal da parede encostada (pra onde o wall jump empurra), ou null
+  for (const [x, z] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    tmpD.set(pos.x + x * 0.2, pos.y + 0.4, pos.z + z * 0.2);
+    if (bate(tmpD)) return new V3(-x, 0, -z);
+  }
+  return null;
+}
+function wallJump() {
+  const n = paredePerto();
+  if (!n) return false;
+  tWallJ = T;
+  vel.y = PULO * 1.05; vel.x = n.x * 8 + vel.x * 0.3; vel.z = n.z * 8 + vel.z * 0.3;
+  ruido(0.08, 1800, 0.12); som(420, 0.1, 0.08, 'triangle');
+  poeira(tmpD.set(pos.x - n.x * 0.4, pos.y + 0.6, pos.z - n.z * 0.4));
+  return true;
+}
+function rastroDash() {           // fantasmas azuis atrás do dash
+  if (T < tRastroDash) return;
+  tRastroDash = T + 0.025;
+  const s = new THREE.Sprite(brilho(ultAtiva() ? 0xa5f3fc : 0x60a5fa, 0.45));
+  s.position.set(pos.x, pos.y + 1, pos.z); s.scale.set(0.7, 1.9, 1);
+  efeito(s, 0.3, k => { s.material.opacity = 0.45 * (1 - k); s.scale.x = 0.7 * (1 - k * 0.5); });
+}
+function usarUlt() {
+  if (!ehVictor() || morto || ultCarga < 1 || ultAtiva()) return;
+  ultCarga = 0; tUltFim = T + 8;
+  aura(eu, 0xa5f3fc, 8);
+  som(220, 0.8, 0.3, 'sawtooth'); som(880, 0.5, 0.15, 'triangle'); ruido(0.6, 4000, 0.25);
+  aviso('ULTIMATE: CORTE DO VENTO', 1500);
+  mandar({ t: 'skill', c: 0 });
+}
+// Rastro do corte em primeira pessoa: uma fita curva na frente da câmera, desenhada no mundo.
+function rastroCorte(combo, forte) {
+  const N = 16, P = [], I = [], v = new V3();
+  for (let i = 0; i <= N; i++) {
+    const k = i / N;
+    for (const r of [1.15, 1.6]) {
+      if (combo === 2) v.set(0.05, -0.1, -(0.5 + k * 2.2) * (r / 1.15));          // estocada: risco reto pra frente
+      else { const a = (combo ? 1 : -1) * (0.95 - 1.9 * k); v.set(Math.sin(a) * r, (combo ? -1 : 1) * (0.35 - 0.7 * k) * r * 0.5, -Math.cos(a) * r); }
+      v.applyQuaternion(camera.quaternion).add(camera.position);
+      P.push(v.x, v.y, v.z);
+    }
+    if (i < N) { const b = i * 2; I.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setIndex(I);
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: forte ? 0xa5f3fc : 0xe0f2fe, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  efeito(m, 0.2, k => { m.material.opacity = 0.75 * (1 - k) * (1 - k); });
+}
+// Onda de ar da ultimate: meia-lua que voa 26 m e corta todo mundo que atravessa (parede não para).
+const ondas = [];
+function lancarOnda(combo) {
+  const d = new V3(-Math.sin(yaw), 0, -Math.cos(yaw)), o = new V3(pos.x, pos.y + 1.2, pos.z).addScaledVector(d, 0.8);
+  novaOnda(o, d, combo, true);
+  mandar({ t: 'fx', k: 'onda', ps: [arr(o, 2), arr(d, 3)], c: combo });
+  som(300, 0.35, 0.2, 'sawtooth'); ruido(0.4, 3000, 0.25);
+}
+function novaOnda(o, d, combo, minha) {
+  const m = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.5, 24, 1, Math.PI * 0.1, Math.PI * 0.8),
+    new THREE.MeshBasicMaterial({ color: 0xcffafe, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  m.position.copy(o);
+  m.lookAt(o.clone().add(d)); m.rotateX(-Math.PI / 2); m.rotateY(Math.PI); m.rotateZ(combo === 1 ? 0.5 : combo === 0 ? -0.5 : 0);
+  cena.add(m);
+  ondas.push({ m, p: o.clone(), d: d.clone(), t: 0, minha, ja: new Set() });
+}
+function moverOndas(dt) {
+  for (let i = ondas.length - 1; i >= 0; i--) {
+    const w = ondas[i];
+    w.t += dt;
+    w.p.addScaledVector(w.d, 30 * dt);
+    w.m.position.copy(w.p);
+    w.m.scale.setScalar(1 + w.t * 1.2);
+    w.m.material.opacity = 0.85 * (1 - w.t / 0.9);
+    if (Math.random() < 0.5) faiscas(w.p, 0xcffafe, 1, 2);
+    if (w.minha) for (const [id, o] of outros) {
+      if (w.ja.has(id) || o.morto || (modo === 'ondas' && id > 0)) continue;
+      const q = o.g.position;
+      if (Math.hypot(q.x - w.p.x, q.z - w.p.z) < 1.9 * (1 + w.t) && Math.abs(q.y + 1 - w.p.y) < 2.2 * (o.esc || 1)) {
+        w.ja.add(id);
+        ferir(meuId, id, { t: 'hit', to: id, dano: 65, e: [w.d.x * 9, 2, w.d.z * 9] });
+        marcador(false, 65);
+        sangue(new V3(q.x, q.y + 1.2, q.z), 0xcffafe);
+      }
+    }
+    if (w.t > 0.9) { cena.remove(w.m); w.m.geometry.dispose(); w.m.material.dispose(); ondas.splice(i, 1); }
+  }
+}
+function hudVictor(dt) {
+  const el = $('ult');
+  if (!ehVictor() || morto || fora) { el.style.display = 'none'; return; }
+  el.style.display = 'block';
+  if (!ultAtiva()) ultCarga = Math.min(1, ultCarga + dt / 90);   // enche sozinha em 90 s; acertar e dar parry enche mais rápido
+  const txt = ultAtiva() ? 'ULTIMATE ' + Math.ceil(tUltFim - T) + 's' : ultCarga >= 1 ? 'X · ULTIMATE PRONTA' : 'ULTIMATE ' + Math.floor(ultCarga * 100) + '%';
+  el.className = ultCarga >= 1 || ultAtiva() ? 'pronta' : '';
+  if (el.firstChild.textContent !== txt) el.firstChild.textContent = txt;
+  el.lastChild.style.width = (ultAtiva() ? (tUltFim - T) / 8 : ultCarga) * 100 + '%';
+}
+
+// ───────── Desafio do PC: FizzBuzz do Fonterector (libera o Victor Gomes) ─────────
+const esperadoDesafio = () => Array.from({ length: 30 }, (_, i) => { const n = i + 1; return n % 15 === 0 ? 'Fonterector' : n % 3 === 0 ? 'Fonte' : n % 5 === 0 ? 'Rector' : String(n); });
+function verificarDesafio() {
+  $('pcDesMsg').textContent = 'rodando ' + pc.atual + '…';
+  rodarPC((saida, erro) => {
+    if (saida === null) { $('pcDesMsg').textContent = 'Demorou demais. Tem loop infinito aí?'; return; }
+    const linhas = saida.split('\n').map(l => l.trim()).filter(Boolean), esp = esperadoDesafio();
+    const errada = esp.findIndex((l, i) => linhas[i] !== l);
+    if (!erro && errada < 0 && linhas.length === 30) {
+      $('pcDesMsg').textContent = 'PASSOU! O Victor Gomes foi liberado no loadout.';
+      if (!victorLiberado) {
+        victorLiberado = true;
+        try { localStorage.setItem('fonterector-victor', '1'); } catch (e) {}
+        [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => som(f, 0.15, 0.1, 'square'), i * 110));
+        setTimeout(() => aviso('VICTOR GOMES DESBLOQUEADO\nKatana, parry, wall jump e ultimate', 4000), 300);
+      }
+    } else if (erro) $('pcDesMsg').textContent = 'Deu erro antes de terminar. Arruma e tenta de novo.';
+    else if (errada >= 0) $('pcDesMsg').textContent = 'Linha ' + (errada + 1) + ': esperava "' + esp[errada] + '", saiu "' + (linhas[errada] ?? '(nada)') + '".';
+    else $('pcDesMsg').textContent = 'Saíram ' + linhas.length + ' linhas, eram 30.';
+  });
+}
+
 // ───────── Loop ─────────
 let antes = performance.now(), envio = 0;
 const deslocCam = new V3();
@@ -4738,6 +5172,8 @@ function quadro(agora) {
   if (modo === 'ondas' && eu && !emFim && souHost()) gerirOndas(dt);
   if (eu) { atualizarCasa(dt); if (mapaAtual === 'casa') atualizarPoderes(); else if (escalaEu !== 1) { for (const k in poder) poder[k] = 0; atualizarPoderes(); } }
   barraChefe();
+  moverOndas(dt);
+  hudVictor(dt);
   for (const [id, o] of outros) {
     if (o.bot) {
       if (!emFim) (o.bot.chefe ? pensarChefe : o.bot.zumbi ? pensarZumbi : pensarBot)(id, o, dt);

@@ -22,5 +22,7 @@ Jogo do Gabriel com os amigos. Tudo em português (código, comentários, textos
 
 - O repositório é **público**. `victor.jpg` (foto de uma pessoa real) e `cloudflared/` ficam fora do git de propósito.
 - A classe Fonterector só destranca pelo segredo do PC da Safe House (`SENHA_ROBO`, está no código da página). É trava de brincadeira, não segurança.
+- Victor Gomes é secreto: libera no desafio do PC (`verificarDesafio`, FizzBuzz do Fonterector). Kit: botão direito parry (`refletir`), Espaço na parede wall jump, X ultimate (ondas de ar, `moverOndas`).
+- A Safe House tem dois andares: o chão de cima fica em y 3,6. Pontos de interação (`SH`) com `y` só pegam no andar certo.
 - Chefão (modo Defender, a cada 3 ondas) tem id -40 (`ID_CHEFE`); o tamanho de quem é grande vai no pacote 'p' (`es`) e a caixa de acerto acompanha.
 - Assets novos: só CC0 ou com licença que permita, com o `License.txt` junto na pasta.
