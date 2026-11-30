@@ -9,3 +9,6 @@ victor.jpg
 
 # Segredo do app do Discord (Client Secret). NUNCA commitar.
 discord.json
+
+# Cache do Python
+__pycache__/
