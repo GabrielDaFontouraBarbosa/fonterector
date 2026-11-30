@@ -198,10 +198,36 @@
   #titulo .ato{margin-top:16px;font:700 clamp(14px,2.6vw,30px) Georgia,serif;letter-spacing:.3em;margin-right:-.3em;
     color:#c7d2fe;text-shadow:0 0 16px #4f46e5,0 2px 0 #000}
   /* REZENER bugado: letras trocando, tremendo e se partindo, como fita de terror analógico */
-  #rezBug{position:relative;display:inline-block;color:#e0e7ff;animation:tremer 0.12s steps(2) infinite}
-  #rezBug::before,#rezBug::after{content:attr(data-t);position:absolute;left:0;top:0;width:100%;overflow:hidden}
-  #rezBug::before{color:#f0f;transform:translate(-2px,0);clip-path:inset(0 0 60% 0);animation:partir 1.3s steps(1) infinite;mix-blend-mode:screen}
-  #rezBug::after{color:#0ff;transform:translate(2px,0);clip-path:inset(55% 0 0 0);animation:partir 0.9s steps(1) infinite reverse;mix-blend-mode:screen}
+  /* ── Ato 7: tela de título estilo câmera de segurança (FNAF) ── */
+  #titulo.ato7 #brasas,#titulo.ato7 .raios{display:none}
+  #titulo.ato7:not(.pronto) .conteudo{opacity:0}             /* na abertura só as legendas; o menu entra no fim */
+  #titulo.ato7 .conteudo{transition:opacity 1.2s}
+  #titulo.ato7.revela{background:radial-gradient(ellipse at 62% 45%,#0000 18%,#000c 55%,#000 92%)}
+  #titulo.ato7.pronto .conteudo{align-items:flex-start;text-align:left;padding:16px 16px 16px 7vw;justify-content:center;gap:6px}
+  #titulo.ato7 #logo{font:900 clamp(34px,8vw,104px)/.95 'Courier New',monospace;letter-spacing:.04em;filter:none}
+  #titulo.ato7 #logo span{background:none;color:#e5e7eb;-webkit-background-clip:initial;background-clip:initial;text-shadow:3px 0 #b91c1c66,-3px 0 #0ea5e955}
+  #titulo.ato7.pronto #logo{animation:piscaLuz 4s steps(1) infinite}
+  @keyframes piscaLuz{0%,62%,66%,100%{opacity:1}63%{opacity:.25}64%{opacity:.85}65%{opacity:.1}}
+  #titulo.ato7 h2{font:700 clamp(14px,2.4vw,30px) 'Courier New',monospace;letter-spacing:.6em;text-shadow:0 0 10px #000;color:#9ca3af}
+  #titulo.ato7 .ato{font:700 clamp(12px,1.7vw,20px) 'Courier New',monospace;letter-spacing:.15em;color:#fca5a5;text-shadow:0 0 12px #7f1d1d}
+  #titulo.ato7 .botao{background:transparent;border:0;box-shadow:none;padding:6px 0;font:700 clamp(16px,2vw,26px) 'Courier New',monospace;letter-spacing:.15em;color:#fff}
+  #titulo.ato7 .botao::before{content:'>> ';color:#ef4444}
+  #titulo.ato7.pronto .botao{animation:none}
+  #titulo.ato7 .botao:hover{color:#fca5a5}
+  #titulo.ato7 .rodape{color:#6b7280;font-family:'Courier New',monospace}
+  #titulo .proximo{margin-top:22px;font:700 clamp(11px,1.4vw,16px) 'Courier New',monospace;letter-spacing:.2em;color:#991b1b;opacity:0;transition:opacity 1.5s 1.5s}
+  #titulo.pronto .proximo{opacity:1}
+  #legenda7{left:0;right:0;top:62%;z-index:5;text-align:center;font:700 clamp(18px,3.2vw,40px) Georgia,serif;letter-spacing:.12em;color:#e5e7eb;
+    text-shadow:0 0 18px #000,0 2px 0 #000;opacity:0;transition:opacity .35s;white-space:pre-line;pointer-events:none}
+  #legenda7.grande{top:42%;font:900 clamp(34px,8vw,110px) 'Courier New',monospace;letter-spacing:.2em}
+  #legenda7.vermelho{color:#ef4444;text-shadow:0 0 30px #7f1d1d,3px 0 #0ff8,-3px 0 #f0f8}
+  #legenda7.glitch{animation:tremer .1s steps(2) infinite}
+  #mortes7{right:28px;top:calc(9vh + 16px);z-index:5;font:900 clamp(18px,2.6vw,34px) 'Courier New',monospace;color:#ef4444;text-shadow:0 0 12px #7f1d1d;opacity:0;transition:opacity .3s}
+  #titulo.estatica .ruido{opacity:.55;animation-duration:.05s}
+  #rezBug,#danBug{position:relative;display:inline-block;color:#e0e7ff;animation:tremer 0.12s steps(2) infinite}
+  #rezBug::before,#rezBug::after,#danBug::before,#danBug::after{content:attr(data-t);position:absolute;left:0;top:0;width:100%;overflow:hidden}
+  #rezBug::before,#danBug::before{color:#f0f;transform:translate(-2px,0);clip-path:inset(0 0 60% 0);animation:partir 1.3s steps(1) infinite;mix-blend-mode:screen}
+  #rezBug::after,#danBug::after{color:#0ff;transform:translate(2px,0);clip-path:inset(55% 0 0 0);animation:partir 0.9s steps(1) infinite reverse;mix-blend-mode:screen}
   @keyframes tremer{0%{transform:translate(0,0)}50%{transform:translate(1px,-1px) skewX(4deg)}}
   @keyframes partir{0%{clip-path:inset(0 0 70% 0);transform:translate(-4px,0)}25%{clip-path:inset(40% 0 30% 0);transform:translate(5px,1px)}50%{clip-path:inset(75% 0 0 0);transform:translate(-2px,-1px)}75%{clip-path:inset(10% 0 55% 0);transform:translate(3px,0)}}
   #titulo .vhs{left:24px;top:calc(9vh + 14px);z-index:5;font:700 clamp(12px,1.6vw,20px) 'Courier New',monospace;color:#e5e7eb;text-shadow:2px 0 #f0f,-2px 0 #0ff;opacity:0;transition:opacity 1s}
@@ -267,19 +293,20 @@
 </style>
 </head>
 <body class="fora">
-<div id="titulo">
+<div id="titulo" class="ato7">
   <canvas id="brasas"></canvas>
   <div class="raios"></div>
   <div class="conteudo">
-    <div class="pre a">ALGUÉM CAVOU NA PRAIA…</div>
-    <div class="pre b">E ELE ACORDOU.</div>
     <h1 id="logo"></h1>
     <h2>THE GAME</h2>
-    <div class="ato">ATO 6 — O DESPERTAR DE <span id="rezBug" data-t="REZENER">REZENER</span></div>
-    <button class="botao">▶ ENTRAR NA ARENA</button>
+    <div class="ato">ATO 7 — VICTOR GOMES NÃO PARA DE MORRER</div>
+    <button class="botao">ENTRAR NA ARENA</button>
     <div class="rodape">BASEADO EM FATOS QUE AINDA VÃO ACONTECER</div>
+    <div class="proximo">PRÓXIMO ATO: O DESPERTAR DE <span id="danBug" data-t="DANICO">DANICO</span></div>
   </div>
-  <div class="vhs"><b>▶ PLAY</b><i>FITA 06 · 03:13 AM</i><s></s></div>
+  <div id="legenda7"></div>
+  <div id="mortes7"></div>
+  <div class="vhs"><b>▶ PLAY</b><i>CAM 07 · SAFE HOUSE · 04:44 AM</i><s></s></div>
   <div class="ruido"></div>
   <div class="linhas"><div></div></div>
   <div id="flash"></div>
@@ -1526,10 +1553,20 @@ const juntaAmigo = no => {
 function criarModeloAmigo(ci, cor, A) {
   const c = PERSONAGENS[ci], raiz = new THREE.Group(), corpo = new THREE.Group(), ajuste = new THREE.Group();
   const cena = A.cena.clone(true);
-  ajuste.scale.setScalar(A.esc * (0.92 + 0.08 * c.esc)); ajuste.position.y = A.base * A.esc;
+  const esc = A.esc * (0.92 + 0.08 * c.esc);
+  ajuste.scale.setScalar(esc); ajuste.position.y = A.base * esc;                       // pé encostando no chão na mesma escala
   ajuste.add(cena); corpo.add(ajuste); raiz.add(corpo);
   const no = {};
   cena.traverse(n => { if (n.name && !no[n.name]) no[n.name] = n; if (n.isMesh) n.frustumCulled = false; });
+  // Os arquivos vieram magros e rasos (de frente pra trás). Cada peça engrossa em volta do próprio eixo:
+  // o comprimento dos membros (y) não muda, então as poses continuam encaixando. A cabeça engrossa menos (rosto não estica).
+  cena.traverse(n => {
+    if (!n.isMesh) return;
+    let p = n.parent, naCabeca = false;
+    while (p) { if (/^Head/.test(p.name)) { naCabeca = true; break; } p = p.parent; }
+    if (naCabeca) n.scale.set(n.scale.x * 1.1, n.scale.y, n.scale.z * 1.3);
+    else n.scale.set(n.scale.x * 1.32, n.scale.y, n.scale.z * 1.65);
+  });
   // lado direito do boneco = +x (olhando pra -z)
   cena.updateMatrixWorld(true);
   const ladoX = n => { const v = new V3(); n.getWorldPosition(v); return v.x; };
@@ -1844,10 +1881,10 @@ let etapa = 0, clarao = 0, trilha = null, temAcorde = false, coracao = 0, tIntro
 const timers = [];
 const depois = (ms, f) => timers.push(setTimeout(f, ms));
 $('logo').innerHTML = [...'FONTERECTOR'].map((l, i) => '<span style="--i:' + i + '">' + l + '</span>').join('');
-// Ato 6: o nome do REZENER não fica parado — letras trocam por símbolos tortos e às vezes vira recado (terror de fita VHS)
+// O nome do próximo vilão (DANICO) não fica parado: letras trocam por símbolos tortos e às vezes viram recado
 (() => {
-  const NOME = 'REZENER', TORTO = 'ЯƎZƐИƎЯ▓▒░#%&@¥Ɍ₤ΞИ', RECADOS = ['ACORDE', 'ELE VÊ', 'CAVE', '03:13', 'NÃO OLHE', 'R̷E̸Z̵'];
-  const el = $('rezBug');
+  const NOME = 'DANICO', TORTO = 'ĐΔИƗ₵Ø▓▒░#%&@¥ÐДǸ', RECADOS = ['D.....', 'ELE VEM', 'NÃO DURMA', '04:44', 'D̷A̸N̵', 'DEPOIS DO REZE'];
+  const el = $('danBug');
   let recado = 0;
   const passo = () => {
     if (!naTitulo) return;
@@ -1863,14 +1900,17 @@ $('logo').innerHTML = [...'FONTERECTOR'].map((l, i) => '<span style="--i:' + i +
 })();
 
 // três operadores de costas um pro outro em cima do bloco central, só pra pose
-const herois = [[7, 2, 4, 0, 1.3], [5, 8, 0, -1.25, 0.2], [3, 6, 1, 1.25, 0.2]].map(([c, a, cor, x, z]) => {
-  const h = novaEntidade(CORES[cor]);      // em V, de frente pra câmera, o Victor na ponta
+// Ato 7: os três ficam no bloco central, de frente pra câmera, e cada um aparece na sua hora:
+// o Victor (que morre sem parar), o Rezener (um clarão) e o Fonterector (o da tela de título)
+const herois = [[3, 6, 1], [7, 2, 4], [5, 8, 0]].map(([c, a, cor]) => {
+  const h = novaEntidade(CORES[cor]);
   vestir(h, c, a);
-  h.g.position.set(x, 2.2, z);
-  h.g.rotation.y = Math.PI + x * 0.3;      // os de trás levemente abertos pra fora
-  h.g.visible = false;                     // cada um aparece na sua hora (aparecer)
+  h.g.position.set(0, 2.2, 0);
+  h.g.rotation.y = Math.PI;
+  h.g.visible = false;
   return h;
 });
+const [heroiVictor, heroiRezener, heroiFonte] = herois;
 // fogo 3D da abertura: partículas que sobem, afinam e apagam (amarelo → vermelho)
 const N_FOGO = 340, fogoP = [];
 const fogoPos = new Float32Array(N_FOGO * 3), fogoCor = new Float32Array(N_FOGO * 3);
@@ -2097,11 +2137,83 @@ function comecarIntro() {
   ligarSom();
   som(40, 2.5, 0.35, 'sine');
   if (calmo) { ficarPronto(); return; }
-  [700, 1800, 2900].forEach((ms, i) => depois(ms, () => aparecer(i)));    // um operador por vez, saindo do escuro
-  depois(4500, () => { elT.classList.add('revela'); relampago(1); musicaCheia(); });
-  for (let i = 0; i < 11; i++) depois(4500 + i * 130, () => { som(95 - i * 3, 0.3, 0.3); tremer(10 + i * 1.5); });   // uma pancada por letra
-  depois(6150, () => { relampago(1); som(55, 2, 0.6); tremer(45); });
-  depois(7000, ficarPronto);
+  abertura7();
+}
+// ── Ato 7: a abertura (≈15 s). O Victor morre, revive e morre de novo, cada vez mais rápido;
+// depois o Rezener num clarão, o "D..." e a tela de título com o Fonterector quebrando o pescoço.
+const cena7 = { fase: 'preto', mortes: 0 };
+function legenda7(txt, cls) {
+  const el = $('legenda7');
+  el.className = cls || ''; el.textContent = txt || ''; el.style.opacity = txt ? 1 : 0;
+}
+function estatica7(ms) { elT.classList.add('estatica'); ruido(ms / 1000, 6000, 0.25); setTimeout(() => elT.classList.remove('estatica'), ms); }
+function morteVictor() {
+  heroiVictor.st = 4; heroiVictor.tMorte = T; heroiVictor.g.visible = true;
+  cena7.mortes++;
+  $('mortes7').textContent = '☠ ' + cena7.mortes; $('mortes7').style.opacity = 1;
+  som(70, 0.35, 0.35, 'sine'); ruido(0.12, 900, 0.25); tremer(6);
+}
+function reviveVictor() { heroiVictor.st = 0; clarao = 0.5; som(1200, 0.05, 0.04, 'triangle'); }
+function abertura7() {
+  cena7.fase = 'victor'; cena7.mortes = 0;
+  depois(300, () => { legenda7('ATO 7', 'grande'); som(55, 2.5, 0.4, 'sine'); });
+  depois(1700, () => { legenda7(''); heroiVictor.g.visible = true; heroiVictor.st = 0; clarao = 0.8; som(220, 0.6, 0.12, 'triangle'); });
+  depois(2300, () => legenda7('Victor Gomes.'));
+  // as mortes: a primeira devagar, depois cada vez mais em cima uma da outra
+  let t = 3300, gap = 1500;
+  for (let i = 0; i < 14; i++) {
+    depois(t, morteVictor);
+    depois(t + gap * 0.55, reviveVictor);
+    if (i === 2) depois(t, () => legenda7('...de novo.'));
+    if (i === 6) depois(t, () => legenda7('...e de novo.'));
+    t += gap; gap = Math.max(170, gap * 0.72);
+  }
+  depois(t, () => {                                         // o contador dispara
+    let n = 0;
+    const corre = () => { if (cena7.fase !== 'victor' || n > 80) return; morteVictor(); n++; depois(28, corre); };
+    corre();
+    legenda7('VICTOR GOMES NÃO PARA DE MORRER', 'grande vermelho glitch');
+    estatica7(400);
+  });
+  const t2 = t + 2600;
+  depois(t2, () => { cena7.fase = 'reze'; heroiVictor.g.visible = false; $('mortes7').style.opacity = 0; legenda7(''); estatica7(250); });
+  depois(t2 + 700, () => legenda7('Após Reze…'));
+  depois(t2 + 1500, () => { heroiRezener.g.visible = true; clarao = 1; estatica7(180); som(40, 1.5, 0.4, 'sawtooth'); });
+  depois(t2 + 1750, () => { heroiRezener.g.visible = false; });
+  depois(t2 + 2900, () => { legenda7('…vem o D', 'vermelho glitch'); for (let i = 0; i < 4; i++) depois(i * 520, () => { som(48, 0.25, 0.5, 'sine'); depois(140, () => som(44, 0.2, 0.4, 'sine')); }); });
+  depois(t2 + 5200, () => { legenda7(''); estatica7(700); trovao(0.8); });
+  depois(t2 + 5600, ficarPronto);
+}
+// No título ele fica duro, de pé, braços caídos ao lado do corpo (como animatrônico desligado)
+function posturaParado(e) {
+  const u = e.mod && e.mod.userData;
+  if (!u || u.esq) return;                                 // (boneco de esqueleto já fica no Idle)
+  if (u.armaG) u.armaG.visible = false;
+  u.bracos.forEach(b => { b.omb.rotation.set(0.03, 0, 0); b.cot.rotation.x = 0.06; });
+  u.pernas.forEach(p => p.rotation.x = 0); u.joelhos.forEach(j => j.rotation.x = 0);
+  u.tronco.rotation.set(0, 0, 0);
+  if (u.corpo) u.corpo.position.set(0, 0, 0);
+}
+// O Fonterector da tela de título: parado, respirando, e de vez em quando o pescoço estala de um lado pro outro
+const pescoco = { prox: 0, ate: 0, troca: 0, lado: 1, ang: 0 };
+function torcerPescoco(e) {
+  const u = e.mod && e.mod.userData;
+  if (!u) return;
+  const cab = u.cabeca ? (u.cabeca.no || u.cabeca) : null;
+  if (!cab) return;
+  if (T > pescoco.prox) { pescoco.ate = T + 0.35 + Math.random() * 0.4; pescoco.prox = T + 1.8 + Math.random() * 3.5; }
+  let alvo = Math.sin(T * 0.7) * 0.05;
+  if (T < pescoco.ate) {                                    // estalo: troca de lado a cada 60–110 ms
+    if (T > pescoco.troca) {
+      pescoco.troca = T + 0.06 + Math.random() * 0.05; pescoco.lado = -pescoco.lado;
+      ruido(0.04, 7000, 0.18); som(160 + Math.random() * 80, 0.04, 0.12, 'square');
+      if (Math.random() < 0.5) estatica7(90);
+    }
+    alvo = pescoco.lado * (0.75 + Math.random() * 0.25);
+  }
+  pescoco.ang += (alvo - pescoco.ang) * (T < pescoco.ate ? 0.9 : 0.15);
+  cab.rotation.z = pescoco.ang;
+  cab.rotation.x += Math.sin(T * 9) * 0.01;
 }
 function ficarPronto() {
   if (etapa === 2) return;
@@ -2109,8 +2221,11 @@ function ficarPronto() {
   etapa = 2;
   timers.forEach(clearTimeout); timers.length = 0;
   elT.classList.add('revela', 'pronto');
-  herois.forEach(h => h.g.visible = true);
-  fogoAlvo = 1;
+  cena7.fase = 'titulo';
+  legenda7(''); $('mortes7').style.opacity = 0;
+  heroiVictor.g.visible = false; heroiRezener.g.visible = false;
+  heroiFonte.g.visible = true; heroiFonte.st = 0;
+  fogoAlvo = 0.15;
   musicaCheia();
   if (pulou) { relampago(1); som(55, 2, 0.6); tremer(45); }
   const raio = () => depois(2500 + Math.random() * 5000, () => { relampago(0.5 + Math.random() * 0.5); raio(); });
@@ -6109,21 +6224,34 @@ function quadro(agora) {
 
   // câmera
   let fov = 75;
-  if (naTitulo) {                       // tela preta: os três saem do escuro, iluminados só pelo fogo
-    const rev = elT.classList.contains('revela'), a = Math.sin(agora / 7000) * 0.55;
-    tRaio += ((rev ? 6 : 4.8) - tRaio) * (1 - Math.exp(-0.7 * dt));          // câmera chega perto e depois recua
-    tOlhar += ((rev ? 5.3 : 3.3) - tOlhar) * (1 - Math.exp(-1.6 * dt));      // e sobe o olhar pra abrir espaço pro título
-    camera.position.set(Math.sin(a) * tRaio, 3 + Math.sin(agora / 3100) * 0.25, Math.cos(a) * tRaio);
-    camera.lookAt(0, tOlhar, 0);
-    fov = 52;
+  if (naTitulo) {                       // Ato 7: câmera de segurança no escuro, uma lâmpada fraca piscando
+    const titulo = cena7.fase === 'titulo';
+    // no título o Fonterector fica à direita da tela (o menu ocupa a esquerda), bem de perto
+    if (titulo) {                                                              // close na cara do Fonterector (fica à direita; o menu, à esquerda)
+      const u = heroiFonte.mod && heroiFonte.mod.userData, cab = u && u.cabeca && (u.cabeca.no || u.cabeca);
+      if (cab && cab.getWorldPosition) cab.getWorldPosition(tmpD); else tmpD.set(0, 4, 0);
+      if (cab && u.amigo) tmpD.y += 0.12;                                      // a peça Head fica no pescoço: mira um pouco acima, no rosto
+      camera.position.set(tmpD.x - 0.42 + Math.sin(agora / 5200) * 0.02, tmpD.y + 0.02 + Math.sin(agora / 3700) * 0.01, tmpD.z + 1.45);
+      camera.lookAt(tmpD.x - 0.42, tmpD.y - 0.02, tmpD.z);
+      fov = 38;
+    } else {
+      const perto = 3.6 - Math.min(1, (performance.now() - tIntro) / 14000) * 0.8;
+      camera.position.set(Math.sin(agora / 5200) * 0.08, 3.85 + Math.sin(agora / 3700) * 0.04, perto);
+      camera.lookAt(0, 3.55, 0);
+      fov = 50;
+    }
     clarao *= Math.exp(-7 * dt);
-    luzCeu.intensity = 0.03 + fogoNivel * 0.14 + clarao * 1.5;
-    sol.intensity = clarao * 2.2;
-    fogo.intensity = (2.2 + Math.sin(T * 13) * 0.35 + Math.sin(T * 31) * 0.2) * fogoNivel;   // tremulando
-    fogo.position.set(camera.position.x * 0.5, 2.6, camera.position.z * 0.5);                // luz de baixo, na frente deles
+    // lâmpada: quase sempre fraca, de vez em quando falha
+    const falha = Math.random() < 0.035 ? 0.15 : 1, pisca = (0.85 + Math.sin(T * 17) * 0.08 + Math.sin(T * 43) * 0.05) * falha;
+    luzCeu.intensity = 0.04 + clarao * 1.2;
+    sol.intensity = clarao * 1.6;
+    fogo.color.setHex(titulo ? 0xd8e4ff : 0xffe3c2);
+    fogo.intensity = 2.4 * pisca;
+    fogo.position.set(0.6, 6.2, 2.2);                                          // de cima e da frente, como lâmpada de corredor
     for (const h of herois) if (h.g.visible) animar(h, T);
+    if (titulo) { posturaParado(heroiFonte); torcerPescoco(heroiFonte); }    // parado, braços pra baixo, mão vazia; só o pescoço se mexe
     animarFogo(dt);
-    desenharBrasas(dt);
+    fogo.intensity = 2.4 * pisca;                                              // o fogo do ato antigo não manda mais na luz
   } else if (fora) {                    // loadout: boneco girando no bloco central
     vitrine.g.rotation.y = T * 0.9;
     if (vitrine.mod) animar(vitrine, T);
