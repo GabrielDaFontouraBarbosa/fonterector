@@ -459,6 +459,8 @@ function montarMapa(nome) {
   (casa ? mapaCasa : mapaIndustrial)();
   // o que não se mexe para de recalcular a matriz todo quadro (centenas de peças a menos por quadro)
   for (const o of grupoMapa.children) if (!o.userData.mexe) { o.updateMatrixWorld(true); o.traverse(n => n.matrixAutoUpdate = false); }
+  fundirMapa();
+  texturaChao(casa);
   aplicarClima();
 }
 const W = ARENA + 1;
@@ -505,6 +507,159 @@ function mapaIndustrial() {
         caixas.push({ x0: b.min.x, x1: b.max.x, y0: 0, y1: b.max.y, z0: b.min.z, z1: b.max.z });
       }
     }, undefined, () => {});
+}
+
+// ───────── Texturas e fusão do mapa ─────────
+// Texturas desenhadas no código (sem arquivo): tons de cinza claro que multiplicam a cor da peça.
+// Depois de montar o mapa, as peças paradas com o mesmo material viram UMA malha só (centenas de
+// desenhos por quadro viram umas dezenas). As originais ficam invisíveis, só pra colisão/lógica.
+// A textura é posta pelo tamanho no mundo (UV pela posição), então um muro comprido não estica o tijolo.
+function texturaProc(desenho, n) {
+  const t = texCanvas(n || 256, n || 256, desenho);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  return t;
+}
+const ruidoTex = (g, w, h, n, a, b) => { for (let i = 0; i < n; i++) { const v = a + Math.random() * (b - a) | 0; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2, 1 + Math.random() * 2); } };
+const TEX = {
+  tijolo: () => texturaProc((g, w, h) => {
+    g.fillStyle = '#cfcfcf'; g.fillRect(0, 0, w, h);
+    for (let l = 0; l < 8; l++) for (let c = -1; c < 4; c++) {
+      const v = 215 + Math.random() * 40 | 0, x = c * 64 + (l % 2) * 32;
+      g.fillStyle = `rgb(${v},${v - 8},${v - 12})`; g.fillRect(x + 3, l * 32 + 3, 58, 26);
+    }
+    ruidoTex(g, w, h, 1500, 170, 255);
+  }),
+  reboco: () => texturaProc((g, w, h) => {
+    g.fillStyle = '#f7f7f7'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 25; i++) { g.fillStyle = `rgba(0,0,0,${0.015 + Math.random() * 0.02})`; g.beginPath(); g.arc(Math.random() * w, Math.random() * h, 20 + Math.random() * 50, 0, 7); g.fill(); }
+    ruidoTex(g, w, h, 900, 236, 255);
+  }),
+  tabua: () => texturaProc((g, w, h) => {
+    for (let i = 0; i < 4; i++) {
+      const v = 200 + Math.random() * 45 | 0;
+      g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(i * 64, 0, 64, h);
+      g.strokeStyle = 'rgba(0,0,0,0.08)'; g.lineWidth = 1;
+      for (let k = 0; k < 7; k++) { g.beginPath(); const x0 = i * 64 + 6 + Math.random() * 52; g.moveTo(x0, 0); g.bezierCurveTo(x0 + 6, h / 3, x0 - 6, h * 2 / 3, x0 + 2, h); g.stroke(); }
+      g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(i * 64, 0, 2, h); g.fillRect(i * 64, (i * 97) % h, 64, 2);
+    }
+  }),
+  pedra: () => texturaProc((g, w, h) => {
+    g.fillStyle = '#9a9a9a'; g.fillRect(0, 0, w, h);
+    for (let l = 0; l < 6; l++) for (let c = -1; c < 6; c++) {
+      const v = 200 + Math.random() * 50 | 0, x = c * 48 + (l % 2) * 24 + Math.random() * 4, y = l * 43 + Math.random() * 3;
+      g.fillStyle = `rgb(${v},${v},${v})`; g.beginPath(); g.ellipse(x + 22, y + 20, 20, 17, Math.random() * 0.4, 0, 7); g.fill();
+    }
+    ruidoTex(g, w, h, 1200, 150, 255);
+  }),
+  concreto: () => texturaProc((g, w, h) => {
+    g.fillStyle = '#e2e2e2'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 18; i++) { g.fillStyle = `rgba(0,0,0,${0.02 + Math.random() * 0.05})`; g.beginPath(); g.arc(Math.random() * w, Math.random() * h, 10 + Math.random() * 40, 0, 7); g.fill(); }
+    ruidoTex(g, w, h, 3000, 180, 255);
+    g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(0, 0, w, 2); g.fillRect(0, 0, 2, h);
+  }),
+  chapa: () => texturaProc((g, w, h) => {
+    g.fillStyle = '#dcdcdc'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < h; i += 4) { g.fillStyle = `rgba(255,255,255,${Math.random() * 0.12})`; g.fillRect(0, i, w, 2); }
+    g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(0, 0, w, 3); g.fillRect(0, 0, 3, h);
+    g.fillStyle = 'rgba(0,0,0,0.35)'; for (const x of [12, w - 12]) for (const y of [12, h - 12]) { g.beginPath(); g.arc(x, y, 4, 0, 7); g.fill(); }
+  }),
+  grama: () => texturaProc((g, w, h) => {
+    g.fillStyle = '#e8e8e8'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 30; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '255,255,255'},${0.03 + Math.random() * 0.05})`; g.beginPath(); g.arc(Math.random() * w, Math.random() * h, 15 + Math.random() * 40, 0, 7); g.fill(); }
+    for (let i = 0; i < 2500; i++) { const v = 170 + Math.random() * 85 | 0; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(Math.random() * w, Math.random() * h, 1, 2 + Math.random() * 3); }
+  }),
+};
+const texFeitas = {};
+const tex = n => texFeitas[n] || (texFeitas[n] = TEX[n]());
+// cor da peça → [textura, metros por repetição]
+const TEXTURA_DA_COR = {
+  0xb4553b: ['tijolo', 1.6], 0xf3ead8: ['reboco', 2.5], 0x8a5a2b: ['tabua', 1.4], 0x9e978a: ['pedra', 1.6], 0xb8b2a6: ['pedra', 1.2],
+  0x7d8597: ['concreto', 3], 0x9c6b30: ['tabua', 0.9], 0x5c677d: ['chapa', 1.5], 0x495467: ['chapa', 1.2], 0x8d7b68: ['concreto', 1.5],
+  0xb5651d: ['chapa', 2], 0x6b4423: ['tabua', 0.8], 0x5b3a1a: ['tabua', 0.8], 0x4a2c14: ['tabua', 0.8],
+};
+const matTex = {};
+function materialFundido(m) {
+  const cor = m.color.getHex(), t = TEXTURA_DA_COR[cor];
+  if (!t) return [m, 0];
+  return [matTex[cor] || (matTex[cor] = new THREE.MeshLambertMaterial({ color: cor, map: tex(t[0]) })), 1 / t[1]];
+}
+function fundirMapa() {
+  const lotes = new Map();                                   // material → peças
+  for (const o of grupoMapa.children) {
+    if (o.userData.mexe) continue;
+    o.traverse(n => {
+      const m = n.material;
+      if (!n.isMesh || n.isInstancedMesh || !n.visible || !m || Array.isArray(m) || !(m.isMeshLambertMaterial || m.isMeshBasicMaterial) || m.map || m.transparent) return;
+      if (!lotes.has(m)) lotes.set(m, []);
+      lotes.get(m).push(n);
+    });
+  }
+  const nm = new THREE.Matrix3(), p = new V3(), nn = new V3();
+  for (const [m, pecas] of lotes) {
+    const [mat, esc] = m.isMeshLambertMaterial ? materialFundido(m) : [m, 0], P = [], N = [], U = [];
+    for (const n of pecas) {
+      n.updateMatrixWorld(true);
+      nm.getNormalMatrix(n.matrixWorld);
+      const g = n.geometry.index ? n.geometry.toNonIndexed() : n.geometry;
+      const pos = g.attributes.position, nor = g.attributes.normal, uv = g.attributes.uv;
+      for (let i = 0; i < pos.count; i++) {
+        p.fromBufferAttribute(pos, i).applyMatrix4(n.matrixWorld);
+        nn.fromBufferAttribute(nor, i).applyMatrix3(nm).normalize();
+        P.push(p.x, p.y, p.z); N.push(nn.x, nn.y, nn.z);
+        if (esc) {                                           // UV pela posição no mundo, pela face que a peça mostra
+          const ax = Math.abs(nn.x), ay = Math.abs(nn.y), az = Math.abs(nn.z);
+          if (ay >= ax && ay >= az) U.push(p.x * esc, p.z * esc);
+          else if (ax >= az) U.push(p.z * esc, p.y * esc);
+          else U.push(p.x * esc, p.y * esc);
+        } else U.push(uv ? uv.getX(i) : 0, uv ? uv.getY(i) : 0);
+      }
+      if (g !== n.geometry) g.dispose();
+      n.visible = false;                                      // a original some da tela; continua existindo pra lógica
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+    geo.computeBoundingSphere();
+    const malha = new THREE.Mesh(geo, mat);
+    malha.matrixAutoUpdate = false;
+    malha.userData.fundida = true;
+    grupoMapa.add(malha);
+  }
+}
+// Junta as peças de um grupo numa malha só, com a cor de cada uma nos vértices (1 desenho em vez de N).
+// O grupo continua podendo se mexer inteiro (balançar, girar).
+const matCorVertice = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+function fundirGrupo(grupo, mat) {
+  grupo.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(grupo.matrixWorld).invert(), mt = new THREE.Matrix4(), nm = new THREE.Matrix3();
+  const P = [], N = [], C = [], p = new V3(), nn = new V3(), pecas = [];
+  grupo.traverse(n => { if (n.isMesh) pecas.push(n); });
+  for (const n of pecas) {
+    mt.multiplyMatrices(inv, n.matrixWorld); nm.getNormalMatrix(mt);
+    const g = n.geometry.index ? n.geometry.toNonIndexed() : n.geometry, cor = n.material.color, e = n.material.emissive;
+    const r = Math.min(1, cor.r + (e ? e.r : 0)), gg = Math.min(1, cor.g + (e ? e.g : 0)), b = Math.min(1, cor.b + (e ? e.b : 0));
+    for (let i = 0; i < g.attributes.position.count; i++) {
+      p.fromBufferAttribute(g.attributes.position, i).applyMatrix4(mt); nn.fromBufferAttribute(g.attributes.normal, i).applyMatrix3(nm).normalize();
+      P.push(p.x, p.y, p.z); N.push(nn.x, nn.y, nn.z); C.push(r, gg, b);
+    }
+    if (g !== n.geometry) g.dispose();
+  }
+  while (grupo.children.length) grupo.remove(grupo.children[0]);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  geo.computeBoundingSphere();
+  grupo.add(new THREE.Mesh(geo, mat || matCorVertice));
+  return grupo;
+}
+function texturaChao(casa) {
+  const t = tex(casa ? 'grama' : 'concreto');
+  t.repeat.set(casa ? 26 : 14, casa ? 26 : 14);
+  chao.material.map = t;
+  chao.material.needsUpdate = true;
 }
 
 // ───────── Safe House: casa, praça com fonte, árvores e postes ─────────
@@ -579,6 +734,7 @@ function mapaCasa() {
     c1.position.y = 1; c2.position.set(0.4, 2.1, -0.2); c3.position.set(-0.6, 1.5, 0.5); c3.scale.setScalar(0.8);
     copa.add(c1, c2, c3);
     copa.position.set(x, 2.6, z); copa.rotation.y = x * 0.7 + z;
+    fundirGrupo(copa);
     copa.userData.mexe = true;
     enfeite(copa);
     casaViva.copas.push(copa);
@@ -1795,7 +1951,9 @@ function tratar(m) {
   if (m.t === 'hit') { const ah = m.to === meuId ? eu : outros.get(m.to); if (ah) ah.tHit = T; }
   if (m.t === 'p') {
     vestir(o, PERSONAGENS[m.c] ? m.c : 1, ARMAS[m.a] ? m.a : 0);   // tolera página antiga/pacote torto
-    if (!o.visto) { o.g.position.fromArray(m.p); o.visto = true; }
+    if (!o.visto) { o.g.position.fromArray(m.p); o.visto = true; o.hist = []; }
+    o.hist.push({ t: T, x: m.p[0], y: m.p[1], z: m.p[2], r: m.r });              // guarda pra desenhar 100 ms no passado
+    if (o.hist.length > 20) o.hist.shift();
     o.alvo.fromArray(m.p); o.yaw = m.r; o.pitch = m.x || 0; o.rec = !!m.rc; o.ag = !!m.g; o.em = m.em | 0;
     if (m.ov && !ovoAberto) iniciarOvo(false);
     if (m.n && m.id > 0) nomes.set(m.id, String(m.n).slice(0, 16));                   // cheguei depois do segredo: o ovo já está lá
@@ -3098,6 +3256,7 @@ function montarSinuca() {
   geoLinha.translate(0, 0, 0.5);
   const linha = new THREE.Mesh(geoLinha, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45 }));
   enfeite(taco); enfeite(linha);
+  for (const o of [taco, linha, ...bolas.map(b => b.m)]) o.userData.mexe = true;   // senão o congelamento do mapa trava elas no lugar
   sinuca = { bolas, taco, linha, forca: 0, local: false, tEnvio: 0, tTic: 0 };
   arrumarBolas();
 }
@@ -3255,7 +3414,7 @@ function pontosDardo(u, v) {      // u = pra direita, v = pra cima, em raios da 
 }
 function novoDardo(cor) {         // ponta na origem, corpo pra trás (-z): lookAt aponta a ponta. Maior que o de verdade, pra se ver de longe.
   const g = new THREE.Group(), aco = M(0x9ca3af), pena = M(cor || 0xef4444);
-  g.scale.setScalar(1.6);
+  g.scale.setScalar(2.2);
   const corpo = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.12, 5), aco);
   corpo.rotation.x = Math.PI / 2; corpo.position.z = -0.07;
   const ponta = new THREE.Mesh(new THREE.ConeGeometry(0.004, 0.03, 5), aco);
@@ -3567,6 +3726,7 @@ function montarVidaCasa() {
     n.scale.setScalar(1.2 + rnd() * 0.8);
     nuvens.add(n);
   }
+  fundirGrupo(nuvens, new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x000000 }));
   nuvens.userData.mexe = true;
   V.nuvens = enfeite(nuvens);
 
@@ -4188,15 +4348,42 @@ function cascalho(p) {
 // ───────── Loop ─────────
 let antes = performance.now(), envio = 0;
 const deslocCam = new V3();
+// Os outros jogadores são desenhados 100 ms atrás do tempo, no meio de dois pacotes já recebidos.
+// Pelo túnel os pacotes chegam irregulares (às vezes dois juntos, às vezes um buraco): com essa folga
+// o movimento sai liso em vez de dar trancos. Se faltar pacote, segue a direção por até 150 ms e para.
+const ATRASO_REDE = 0.1;
+function interpolarRemoto(o, dt) {
+  const h = o.hist;
+  if (!h || !h.length) { o.g.position.lerp(o.alvo, 1 - Math.exp(-18 * dt)); o.g.rotation.y = o.yaw; return; }
+  const tr = T - ATRASO_REDE;
+  let i = h.length - 1;
+  while (i > 0 && h[i - 1].t > tr) i--;
+  const b = h[i], a = h[i - 1];
+  let x, y, z, r;
+  if (a && b.t > a.t && tr <= b.t) {                       // entre dois pacotes: interpola
+    const k = Math.max(0, Math.min(1, (tr - a.t) / (b.t - a.t)));
+    x = a.x + (b.x - a.x) * k; y = a.y + (b.y - a.y) * k; z = a.z + (b.z - a.z) * k;
+    r = a.r + Math.atan2(Math.sin(b.r - a.r), Math.cos(b.r - a.r)) * k;
+  } else if (a && b.t > a.t) {                             // passou do último: extrapola um pouco
+    const k = Math.min(0.15, tr - b.t) / (b.t - a.t);
+    x = b.x + (b.x - a.x) * k; y = b.y + (b.y - a.y) * k; z = b.z + (b.z - a.z) * k; r = b.r;
+  } else { x = b.x; y = b.y; z = b.z; r = b.r; }
+  if (o.g.position.distanceToSquared(tmp.set(x, y, z)) > 25) o.g.position.copy(tmp);   // renasceu/teleportou: pula
+  else o.g.position.lerp(tmp, 1 - Math.exp(-30 * dt));
+  o.g.rotation.y += Math.atan2(Math.sin(r - o.g.rotation.y), Math.cos(r - o.g.rotation.y)) * (1 - Math.exp(-25 * dt));
+}
+
 // Resolução adaptativa: a cada 2 s olha a média dos quadros. Pesou (< ~45 fps), baixa a resolução
 // interna um degrau; sobrou folga (> ~58 fps), sobe de volta até o máximo. O jogo nunca trava pra ficar bonito.
-let somaQ = 0, nQ = 0;
+let somaQ = 0, nQ = 0, votoPr = 0, votoPr0 = 0;
 function resolucaoAdaptativa(ms) {
   somaQ += ms; nQ++;
   if (somaQ < 2000) return;
   const media = somaQ / nQ;
   somaQ = 0; nQ = 0;
-  const novo = media > 22 ? Math.max(0.6, pr - 0.15) : media < 17.2 ? Math.min(PR_MAX, pr + 0.1) : pr;
+  const quer = media > 22 ? -1 : media < 17.2 ? 1 : 0;
+  votoPr = quer && quer === votoPr0 ? quer : 0; votoPr0 = quer;
+  const novo = votoPr < 0 ? Math.max(0.6, pr - 0.15) : votoPr > 0 ? Math.min(PR_MAX, pr + 0.1) : pr;
   if (Math.abs(novo - pr) > 0.01) { pr = novo; renderer.setPixelRatio(pr); ajustarTela(); }
 }
 function quadro(agora) {
@@ -4242,8 +4429,8 @@ function quadro(agora) {
       if (!emFim) (o.bot.zumbi ? pensarZumbi : pensarBot)(id, o, dt);
       if (o.morto) o.st = 4;
       o.g.position.copy(o.bot.pos);
-    } else o.g.position.lerp(o.alvo, 1 - Math.exp(-18 * dt));
-    o.g.rotation.y = o.yaw;
+    } else interpolarRemoto(o, dt);
+    if (o.bot) o.g.rotation.y = o.yaw;
     o.g.visible = !o.fora && !!o.mod;
     if (o.mod && !o.fora) animar(o, T);
   }
