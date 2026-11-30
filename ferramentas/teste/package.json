@@ -1,0 +1,12 @@
+{
+  "name": "fonterector-teste",
+  "private": true,
+  "description": "Kit de teste do Fonterector: bibliotecas locais (sem CDN) e Playwright",
+  "scripts": { "teste": "node fumaca.js" },
+  "dependencies": {
+    "three": "0.128.0",
+    "skulpt": "1.2.0",
+    "fengari-web": "0.1.4",
+    "playwright": "1.49.1"
+  }
+}

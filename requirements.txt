@@ -1,3 +1,4 @@
 fastapi
 uvicorn
 websockets
+discord.py==2.6.3

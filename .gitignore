@@ -14,3 +14,8 @@ discord.json
 
 # Cache do Python
 __pycache__/
+
+# Kit de teste
+ferramentas/teste/node_modules/
+ferramentas/teste/prints/
+ferramentas/teste/package-lock.json
