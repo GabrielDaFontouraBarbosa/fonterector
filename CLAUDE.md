@@ -15,6 +15,8 @@ Jogo do Gabriel com os amigos. Tudo em português (código, comentários, textos
 
 ## Testar
 
+- Contexto completo, prompt de melhorias e pesquisa: `docs/claude/`. Kit de teste automático (2 jogadores, prints): `ferramentas/teste/` (`npm run teste`).
+
 - `fonterector-teste` no `.claude/launch.json` sobe uma sala separada na porta 8778, pra não derrubar quem está jogando na 8777.
 - O navegador de teste do app roda a poucos quadros por segundo e com animações reduzidas: teste a lógica chamando as funções pelo console, não pela sensação de jogo.
 
