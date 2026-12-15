@@ -81,3 +81,19 @@ Ele também avisa num canal quando o túnel sobe com endereço novo e quando a p
 5. `pip install -r requirements.txt` e, com o `servidor.py` e o `tunel.py` rodando: `python bot.py`.
 
 Os comandos de barra podem levar alguns minutos pra aparecer no Discord na primeira vez.
+
+### Moedas do Power Cards
+
+O bot dá moedas do [Power Cards](https://github.com/GabrielDaFontouraBarbosa/power_cards) (o site dos pacotes de cartas)
+por tempo na call: **10 moedas a cada 10 min**, até 240 por dia. Conta quem está numa call com pelo menos mais uma pessoa,
+sem estar surdo nem no canal de AFK (microfone mutado conta). `/saldo` mostra as moedas e as cartas de alguém.
+O saldo fica no site; o bot só avisa quanto dar (código em `moedas.py`).
+
+Pra ligar, acrescente no `discord.json`:
+```json
+{ "power_cards_url": "https://SEU-POWER-CARDS.replit.app", "power_cards_key": "A_MESMA_BOT_API_KEY_DO_SITE" }
+```
+Opcionais: `"moedas_por_bloco": 10`, `"bloco_min": 10`, `"limite_diario": 240` (0 = sem limite).
+Sem `power_cards_url`/`power_cards_key` o resto do bot funciona igual, só sem moedas.
+Se o site estiver dormindo, os pagamentos ficam numa fila e saem quando ele voltar, sem pagar ninguém duas vezes.
+Reiniciar o bot perde só os minutos ainda não fechados num bloco de 10.

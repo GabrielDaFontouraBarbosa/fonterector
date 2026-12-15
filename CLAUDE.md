@@ -31,4 +31,5 @@ Jogo do Gabriel com os amigos. Tudo em português (código, comentários, textos
 - Terceiro andar (y 6,8): ringue com o sparring (`passoBoxe`).
 - Conquistas: lista `CONQUISTAS`, `conquistar(id)` (localStorage, +10 moedas). Boxe 2 jogadores: mensagens `t:'bx'` (`tratarBoxe`); quem leva o soco decide esquiva/defesa. O gato da praça se chama Shaka.
 - Chefão (modo Defender, a cada 3 ondas) tem id -40 (`ID_CHEFE`); o tamanho de quem é grande vai no pacote 'p' (`es`) e a caixa de acerto acompanha.
+- `bot.py` + `moedas.py`: moedas do Power Cards (outro repositório, `power_cards`) por tempo na call. O saldo mora no site; o bot só chama `POST /api/bot/coins` com `idempotencyKey` (`call:<id>:<AAAAMMDDHHMM>`), então repetir chamada nunca paga duas vezes. Falha de rede/5xx vai pra fila e tenta de novo; 4xx não.
 - Assets novos: só CC0 ou com licença que permita, com o `License.txt` junto na pasta.
