@@ -16,6 +16,7 @@ import datetime as dt
 import json
 import urllib.error
 import urllib.request
+from typing import Optional
 
 import discord
 
@@ -34,7 +35,7 @@ class PowerCards:
     def ligado(self) -> bool:
         return bool(self.url and self.chave)
 
-    def _chamar(self, metodo: str, caminho: str, corpo=None) -> dict:
+    def _chamar(self, metodo: str, caminho: str, corpo=None):
         req = urllib.request.Request(
             self.url + caminho,
             method=metodo,
@@ -57,15 +58,16 @@ class PowerCards:
         except (urllib.error.URLError, TimeoutError, OSError) as e:
             return {"erro": 0, "mensagem": f"site fora do ar ({e})"}
 
-    async def dar_moedas(self, discord_id: int, nome: str, quantia: int, motivo: str, chave: str) -> dict:
+    async def chamar(self, metodo: str, caminho: str, corpo=None):
+        """Chamada genérica (sem travar o bot). Erro vem como {"erro": código, "mensagem": ...}."""
+        return await asyncio.to_thread(self._chamar, metodo, caminho, corpo)
+
+    async def dar_moedas(self, discord_id: int, nome: str, quantia: int, motivo: str, chave: Optional[str] = None) -> dict:
         # urllib bloqueia: roda numa thread pra não travar o bot
-        return await asyncio.to_thread(self._chamar, "POST", "/api/bot/coins", {
-            "discordId": str(discord_id),
-            "username": nome[:64],
-            "amount": quantia,
-            "reason": motivo,
-            "idempotencyKey": chave,
-        })
+        corpo = {"discordId": str(discord_id), "username": nome[:64], "amount": quantia, "reason": motivo}
+        if chave:
+            corpo["idempotencyKey"] = chave
+        return await asyncio.to_thread(self._chamar, "POST", "/api/bot/coins", corpo)
 
     async def perfil(self, discord_id: int) -> dict:
         return await asyncio.to_thread(self._chamar, "GET", f"/api/bot/users/{discord_id}")

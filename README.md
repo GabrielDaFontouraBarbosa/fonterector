@@ -97,3 +97,19 @@ Opcionais: `"moedas_por_bloco": 10`, `"bloco_min": 10`, `"limite_diario": 240` (
 Sem `power_cards_url`/`power_cards_key` o resto do bot funciona igual, só sem moedas.
 Se o site estiver dormindo, os pagamentos ficam numa fila e saem quando ele voltar, sem pagar ninguém duas vezes.
 Reiniciar o bot perde só os minutos ainda não fechados num bloco de 10.
+
+### Bounties
+
+Alguém oferece moedas por um favor (jogar junto, ajudar num trabalho, o que for) e outro membro aceita.
+Liga junto com as moedas: se `power_cards_url`/`power_cards_key` estão no `discord.json`, o `/bounty` aparece.
+
+- `/bounty criar titulo recompensa descricao` → as moedas saem da sua conta na hora e ficam guardadas.
+  Aparece uma mensagem com os botões.
+- **Aceitar**: qualquer um menos quem criou. **Cancelar**: só quem criou, enquanto ninguém aceitou (moedas voltam).
+- **Concluir**: quem criou confirma que foi feito e a recompensa vai pra quem fez.
+- **Desistir**: quem aceitou larga, e o bounty volta a ficar aberto.
+- **Abrir disputa**: se der ruim, qualquer um dos dois abre; um admin decide no site do Power Cards (`/admin` → Bounties).
+- `/bounty lista` (abertos e em andamento), `/bounty meus`, `/bounty ver numero` (mostra de novo com os botões).
+
+Opcional: `"canal_bounty_id": 123...` no `discord.json` faz todos os bounties serem postados num canal só (tipo um mural).
+Os botões continuam funcionando depois que o bot reinicia. Código em `bounty.py`.

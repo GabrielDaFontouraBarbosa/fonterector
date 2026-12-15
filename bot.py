@@ -7,6 +7,7 @@ O que ele faz:
 - avisa no canal quando o túnel sobe com endereço novo e quando a primeira pessoa entra
 - status do bot: "Jogando Fonterector · N online"
 - moedas do Power Cards por tempo na call (moedas.py) e /saldo pra ver as moedas e as cartas
+- /bounty: pedir um favor pagando moedas, com botões de aceitar/concluir (bounty.py)
 
 Roda no mesmo PC do servidor (lê docs/link.txt e pergunta ao servidor em /status), então não precisa
 de endereço público. Rodar, com o servidor.py e o tunel.py já rodando:  python bot.py
@@ -19,7 +20,8 @@ Configuração em discord.json (fora do git, o mesmo arquivo do login da Ativida
     "power_cards_url": "https://....replit.app",      ← site do Power Cards (moedas; opcional)
     "power_cards_key": "...",                         ← o mesmo BOT_API_KEY dos Secrets do site
     "moedas_por_bloco": 10, "bloco_min": 10,          ← 10 moedas a cada 10 min na call (opcional)
-    "limite_diario": 240                              ← máximo de moedas da call por dia, 0 = sem limite (opcional)
+    "limite_diario": 240,                             ← máximo de moedas da call por dia, 0 = sem limite (opcional)
+    "canal_bounty_id": 123456789012345678             ← canal onde os bounties são postados (opcional)
   }
 """
 import asyncio
@@ -33,6 +35,7 @@ from typing import Optional
 import discord
 from discord import app_commands
 
+from bounty import registrar_bounty, tratar_botao
 from moedas import MoedasDaCall, PowerCards
 
 AQUI = pathlib.Path(__file__).parent
@@ -55,6 +58,7 @@ def config() -> dict:
         "moedas_por_bloco": int(cfg.get("moedas_por_bloco", 10)),
         "bloco_min": max(1, int(cfg.get("bloco_min", 10))),
         "limite_diario": int(cfg.get("limite_diario", 240)),
+        "canal_bounty": int(os.environ.get("DISCORD_CANAL_BOUNTY_ID", cfg.get("canal_bounty_id", 0)) or 0),
     }
 
 
@@ -97,6 +101,8 @@ class BotFonterector(discord.Client):
 
     async def setup_hook(self):
         registrar_comandos(self)
+        if self.power_cards.ligado:
+            registrar_bounty(self, self.power_cards, self.cfg["canal_bounty"])
         await self.arvore.sync()                      # publica os comandos de barra no Discord
         self.loop.create_task(self.vigiar())
         if self.power_cards.ligado:
@@ -104,6 +110,14 @@ class BotFonterector(discord.Client):
             print(f"Moedas da call ligadas: {self.cfg['moedas_por_bloco']} a cada {self.cfg['bloco_min']} min")
         else:
             print("Moedas da call desligadas (falta power_cards_url / power_cards_key no discord.json)")
+
+    async def on_interaction(self, inter: discord.Interaction):
+        # cliques nos botões dos bounties (funcionam mesmo depois de reiniciar o bot)
+        if self.power_cards.ligado:
+            try:
+                await tratar_botao(self.power_cards, inter)
+            except discord.HTTPException as e:
+                print("  bounty: erro ao responder o botão:", e)
 
     async def status(self):
         return await asyncio.to_thread(status_servidor, self.cfg["servidor"])
