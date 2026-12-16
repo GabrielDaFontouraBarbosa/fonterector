@@ -99,11 +99,24 @@ class BotFonterector(discord.Client):
         self.ultimo_link = None
         self.ultimo_total = None
 
+    async def publicar_comandos(self):
+        """Publica os comandos de barra no Discord. Igual ao arvore.sync(), mas mantém o comando de
+        entrada da Atividade (tipo 4, o "Iniciar" do Fonterector): o Discord recusa a atualização
+        que deixa ele de fora (erro 50240)."""
+        app = self.application_id
+        payload = [c.to_dict(self.arvore) for c in self.arvore.get_commands()]
+        try:
+            atuais = await self.http.get_global_commands(app)
+            payload += [c for c in atuais if c.get("type") == 4]
+            await self.http.bulk_upsert_global_commands(app, payload=payload)
+        except discord.HTTPException as e:              # sem os comandos novos, o resto do bot segue funcionando
+            print(f"Não deu pra publicar os comandos de barra: {e}")
+
     async def setup_hook(self):
         registrar_comandos(self)
         if self.power_cards.ligado:
             registrar_bounty(self, self.power_cards, self.cfg["canal_bounty"])
-        await self.arvore.sync()                      # publica os comandos de barra no Discord
+        await self.publicar_comandos()
         self.loop.create_task(self.vigiar())
         if self.power_cards.ligado:
             self.loop.create_task(self.moedas.rodar(self))
