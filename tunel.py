@@ -33,7 +33,7 @@ def main():
     if not EXE.exists():
         sys.exit(f"Falta o cloudflared em {EXE} — baixe em github.com/cloudflare/cloudflared/releases")
     while True:
-        proc = subprocess.Popen([str(EXE), "tunnel", "--no-autoupdate", "--url", f"http://127.0.0.1:{PORTA}"],
+        proc = subprocess.Popen([str(EXE), "tunnel", "--no-autoupdate", "--protocol", "http2", "--url", f"http://127.0.0.1:{PORTA}"],
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
         for linha in proc.stdout:
             achou = re.search(r"https://[a-z0-9-]+\.trycloudflare\.com", linha)
