@@ -929,6 +929,23 @@ function mapaCasa() {
 }
 montarMapa('industrial');
 
+// Fotos dos rostos: tenta NOME.png (recorte com fundo transparente) e, se não tiver, NOME.jpg.
+function carregarFoto(nome, quandoCarregar) {
+  const img = new Image();
+  let tentouJpg = false;
+  img.onload = () => quandoCarregar(img);
+  img.onerror = () => { if (!tentouJpg) { tentouJpg = true; img.src = nome + '.jpg'; } };
+  img.src = nome + '.png';
+  return img;
+}
+// Encaixa a foto na área do rosto (22,22 até 234,228) sem esticar: mantém a proporção e centraliza.
+// Recorte em PNG com fundo transparente deixa a pele da cabeça aparecer em volta.
+function desenharFoto(g, img) {
+  const W = 212, H = 206, k = Math.min(W / img.width, H / img.height);
+  const w = img.width * k, h = img.height * k;
+  g.drawImage(img, 22 + (W - w) / 2, 22 + (H - h) / 2, w, h);
+}
+
 // Cabeça do Victor Gomes: a foto (arena-pvp/victor.jpg) é pintada num canvas que vira a
 // textura da cabeça inteira. A cabeça é uma esfera: a faixa da frente do canvas é o rosto,
 // o resto é pele e cabelo raspado. Sem a foto, desenha um rosto simples no mesmo canvas.
@@ -942,7 +959,7 @@ function pintarRosto(img) {
   g.fillStyle = '#2b211c';
   g.fillRect(0, 0, 512, 44);                                  // cabelo raspado no topo
   g.fillRect(262, 0, 250, 150);                               // e na parte de trás
-  if (img) g.drawImage(img, 22, 22, 212, 206);                // rosto: a frente da cabeça fica entre 4% e 46% da largura
+  if (img) desenharFoto(g, img);                               // rosto: a frente da cabeça fica entre 4% e 46% da largura
   else {
     g.fillRect(84, 96, 22, 14); g.fillRect(150, 96, 22, 14);  // olhos
     g.fillRect(78, 80, 34, 6); g.fillRect(144, 80, 34, 6);    // sobrancelhas
@@ -951,11 +968,9 @@ function pintarRosto(img) {
   texRosto.needsUpdate = true;
 }
 pintarRosto(null);
-const fotoVic = new Image();
-fotoVic.onload = () => pintarRosto(fotoVic);
-fotoVic.src = 'victor.jpg';
+carregarFoto('victor', pintarRosto);
 // Mesmo esquema pro Rezener (careca, barba já vem na foto) e pro rosto do Fonterector (o Gabriel, no visor do robô).
-// As fotos (rezener.jpg, gabriel.jpg) ficam fora do git, como a do Victor; sem elas, sai um rosto desenhado.
+// As fotos (rezener.png/.jpg, gabriel.png/.jpg) ficam fora do git, como a do Victor; sem elas, sai um rosto desenhado.
 function rostoFoto(arquivo, pele, cabelo, careca) {
   const cv = document.createElement('canvas');
   cv.width = 512; cv.height = 256;
@@ -965,7 +980,7 @@ function rostoFoto(arquivo, pele, cabelo, careca) {
     g.fillStyle = cabelo;
     if (careca) { g.globalAlpha = 0.35; g.fillRect(0, 0, 512, 30); g.fillRect(262, 0, 250, 120); g.globalAlpha = 1; }   // só a sombra do cabelo raspado
     else { g.fillRect(0, 0, 512, 52); g.fillRect(240, 0, 272, 256); }
-    if (img) g.drawImage(img, 22, 22, 212, 206);
+    if (img) desenharFoto(g, img);
     else {
       g.fillStyle = '#1b1410';
       g.fillRect(84, 96, 22, 14); g.fillRect(150, 96, 22, 14); g.fillRect(78, 80, 34, 6); g.fillRect(144, 80, 34, 6);
@@ -975,13 +990,11 @@ function rostoFoto(arquivo, pele, cabelo, careca) {
     t.needsUpdate = true;
   };
   pintar(null);
-  const img = new Image();
-  img.onload = () => pintar(img);
-  img.src = arquivo;
+  const img = carregarFoto(arquivo, pintar);
   return { tex: t, mat: new THREE.MeshLambertMaterial({ map: t }), img };
 }
-const ROSTO_REZENER = rostoFoto('rezener.jpg', '#d6a27c', '#2a1d16', true);
-const ROSTO_GABRIEL = rostoFoto('gabriel.jpg', '#c58e68', '#140d09', false);
+const ROSTO_REZENER = rostoFoto('rezener', '#d6a27c', '#2a1d16', true);
+const ROSTO_GABRIEL = rostoFoto('gabriel', '#c58e68', '#140d09', false);
 
 // ───────── Bonecos low-poly ─────────
 // Tudo caixa. A frente do boneco é -z. Peças que se mexem ficam em userData.
@@ -1544,6 +1557,7 @@ if (gltf) for (const [extra, arq] of Object.entries(MODELOS_AMIGOS))
 // Peça do glTF vista pelo animarCaixas. Esses modelos já olham pra -z (a frente do jogo), então os giros
 // valem direto; o objeto só dá ao animarCaixas a mesma cara das peças do boneco de caixa.
 const juntaAmigo = no => {
+  no = no || new THREE.Object3D();                       // peça que o modelo não tem: gira à toa, sem quebrar
   no.rotation.order = 'YXZ';
   return { no, rotation: {
     set x(v) { no.rotation.x = v; },
@@ -1558,6 +1572,13 @@ function criarModeloAmigo(ci, cor, A) {
   ajuste.add(cena); corpo.add(ajuste); raiz.add(corpo);
   const no = {};
   cena.traverse(n => { if (n.name && !no[n.name]) no[n.name] = n; if (n.isMesh) n.frustumCulled = false; });
+  const achar = nome => no[nome] || no[nome.replace(/\./g, '')] || no[nome.replace(/\./g, '_')];   // o GLTFLoader tira o ponto dos nomes
+  // Modelo com as peças nomeadas (Hips, Spine, Head, UpperArm.R...) mexe braço e perna. Modelo inteiriço
+  // (ex.: gerado por IA, sem esqueleto) também funciona: anda e mira parado, como uma estátua, sem quebrar.
+  const rigado = !!(achar('Spine') && achar('Head'));
+  const alt = 1.97 / A.esc;                                                            // altura do modelo na unidade do arquivo
+  const marco = (x, y, z) => { const o = new THREE.Object3D(); o.position.set(x * alt, y * alt - A.base, z * alt); cena.add(o); return o; };
+  if (rigado) {
   // Os arquivos vieram magros e rasos (de frente pra trás). Cada peça engrossa em volta do próprio eixo:
   // o comprimento dos membros (y) não muda, então as poses continuam encaixando. A cabeça engrossa menos (rosto não estica).
   cena.traverse(n => {
@@ -1567,17 +1588,17 @@ function criarModeloAmigo(ci, cor, A) {
     if (naCabeca) n.scale.set(n.scale.x * 1.1, n.scale.y, n.scale.z * 1.3);
     else n.scale.set(n.scale.x * 1.32, n.scale.y, n.scale.z * 1.65);
   });
+  }
   // lado direito do boneco = +x (olhando pra -z)
   cena.updateMatrixWorld(true);
   const ladoX = n => { const v = new V3(); n.getWorldPosition(v); return v.x; };
-  const achar = nome => no[nome] || no[nome.replace(/\./g, '')] || no[nome.replace(/\./g, '_')];   // o GLTFLoader tira o ponto dos nomes
   const par = nome => [achar(nome + '.R'), achar(nome + '.L')].filter(Boolean).sort((a, b) => ladoX(b) - ladoX(a));   // [direito, esquerdo]
   const [ombD, ombE] = par('UpperArm'), [cotD, cotE] = par('Forearm'), [maoD] = par('Hand');
   const [coxaD, coxaE] = par('Thigh'), [canD, canE] = par('Shin');
   const armaG = new THREE.Group(), suporte = new THREE.Group();
   suporte.scale.setScalar(1 / ajuste.scale.x);                                         // a arma no tamanho do jogo
   suporte.add(armaG); armaG.position.set(0, -0.06, -0.02); armaG.rotation.x = -Math.PI / 2;
-  (maoD || cotD).add(suporte);
+  (maoD || cotD || marco(0.17, 0.55, -0.08)).add(suporte);                           // sem mão: arma na altura da mão direita
   if (no.Microfone) no.Microfone.visible = false;          // o Gabriel Font guarda o microfone pra segurar a arma
   const corte = new THREE.Mesh(new THREE.RingGeometry(0.7, 1.15, 24, 1, 0, Math.PI), new THREE.MeshBasicMaterial({ color: 0xbfe9ff, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }));
   corte.visible = false; corte.rotation.x = -Math.PI / 2 + 0.35; corte.position.set(0, 1.25, -0.4);
@@ -1585,7 +1606,7 @@ function criarModeloAmigo(ci, cor, A) {
   raiz.userData = {
     c, corpo, amigo: true, armaG, corte: c.arma === 6 ? corte : null,
     pernas: [coxaE, coxaD].map(juntaAmigo), joelhos: [canE, canD].map(juntaAmigo),   // pernas: [esquerda, direita], como no boneco de caixa
-    tronco: juntaAmigo(achar('Spine')), cabeca: juntaAmigo(achar('Head')),
+    tronco: juntaAmigo(achar('Spine') || marco(0, 0.6, 0)), cabeca: juntaAmigo(achar('Head') || marco(0, 0.93, 0)),
     bracos: [{ omb: juntaAmigo(ombD), cot: juntaAmigo(cotD) }, { omb: juntaAmigo(ombE), cot: juntaAmigo(cotE) }],
   };
   return raiz;

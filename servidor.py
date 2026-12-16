@@ -32,17 +32,26 @@ def index():
     return FileResponse(AQUI / "index.html", headers={"Cache-Control": "no-store"})
 
 
-FOTOS = ("victor.jpg", "rezener.jpg", "gabriel.jpg")   # rostos de gente de verdade: ficam fora do git
+FOTOS = ("victor", "rezener", "gabriel")   # rostos de gente de verdade: ficam fora do git
+
+
+def _foto(nome: str, ext: str):
+    """Fotos opcionais dos rostos (Victor Gomes, Rezener e o Gabriel no visor do Fonterector), em .png
+    (recorte com fundo transparente, o jogo tenta primeiro) ou .jpg. Sem o arquivo, o jogo desenha um rosto simples."""
+    arq = AQUI / f"{nome}.{ext}"
+    if nome not in FOTOS or not arq.exists():
+        raise HTTPException(404)
+    return FileResponse(arq, headers={"Cache-Control": "no-cache"})   # trocou a foto, aparece no próximo F5
+
+
+@app.get("/{nome}.png")
+def foto_png(nome: str):
+    return _foto(nome, "png")
 
 
 @app.get("/{nome}.jpg")
-def foto(nome: str):
-    """Fotos opcionais dos rostos (Victor Gomes, Rezener e o Gabriel no visor do Fonterector).
-    Sem o arquivo na pasta, o jogo desenha um rosto simples."""
-    arq = nome + ".jpg"
-    if arq not in FOTOS or not (AQUI / arq).exists():
-        raise HTTPException(404)
-    return FileResponse(AQUI / arq)
+def foto_jpg(nome: str):
+    return _foto(nome, "jpg")
 
 
 if (AQUI / "assets").is_dir():      # modelos de armas e cenário (ver assets/*/License.txt)
