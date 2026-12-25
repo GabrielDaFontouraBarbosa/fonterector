@@ -6,7 +6,8 @@ O que ele faz:
 - /online       → quantos estão jogando, por sala
 - avisa no canal quando o túnel sobe com endereço novo e quando a primeira pessoa entra
 - status do bot: "Jogando Fonterector · N online"
-- moedas do Power Cards por tempo na call (moedas.py) e /saldo pra ver as moedas e as cartas
+- moedas do Power Cards por tempo na call (moedas.py)
+- /perfil (ou /saldo): moedas, pacotes e cartas de alguém no Power Cards (perfil.py)
 - /bounty: pedir um favor pagando moedas, com botões de aceitar/concluir (bounty.py)
 
 Roda no mesmo PC do servidor (lê docs/link.txt e pergunta ao servidor em /status), então não precisa
@@ -17,10 +18,11 @@ Configuração em discord.json (fora do git, o mesmo arquivo do login da Ativida
     "client_id": "...", "client_secret": "...",      ← da Atividade (já existia)
     "bot_token": "...",                               ← Developer Portal → Bot → Reset Token
     "canal_id": 123456789012345678,                   ← canal dos avisos (opcional)
-    "power_cards_url": "https://....replit.app",      ← site do Power Cards (moedas; opcional)
-    "power_cards_key": "...",                         ← o mesmo BOT_API_KEY dos Secrets do site
+    "power_cards_url": "https://....onrender.com",    ← site do Power Cards (moedas; opcional)
+    "power_cards_key": "...",                         ← o mesmo BOT_API_KEY do site (Render → Environment)
     "moedas_por_bloco": 10, "bloco_min": 10,          ← 10 moedas a cada 10 min na call (opcional)
-    "limite_diario": 240,                             ← máximo de moedas da call por dia, 0 = sem limite (opcional)
+    "limite_diario": 200,                             ← máximo de moedas da call por dia, 0 = sem limite (opcional;
+                                                        o site tem o limite dele, COINS_PER_DAY, e é ele que manda)
     "canal_bounty_id": 123456789012345678             ← canal onde os bounties são postados (opcional)
   }
 """
@@ -36,7 +38,8 @@ import discord
 from discord import app_commands
 
 from bounty import registrar_bounty, tratar_botao
-from moedas import MoedasDaCall, PowerCards
+from moedas import MoedasDaCall, PowerCards, chave_recusada
+from perfil import registrar_perfil
 
 AQUI = pathlib.Path(__file__).parent
 LINK_FIXO = "https://gabrieldafontourabarbosa.github.io/fonterector/"
@@ -57,7 +60,7 @@ def config() -> dict:
         "power_cards_key": os.environ.get("POWER_CARDS_KEY", cfg.get("power_cards_key", "")),
         "moedas_por_bloco": int(cfg.get("moedas_por_bloco", 10)),
         "bloco_min": max(1, int(cfg.get("bloco_min", 10))),
-        "limite_diario": int(cfg.get("limite_diario", 240)),
+        "limite_diario": int(cfg.get("limite_diario", 200)),
         "canal_bounty": int(os.environ.get("DISCORD_CANAL_BOUNTY_ID", cfg.get("canal_bounty_id", 0)) or 0),
     }
 
@@ -114,15 +117,28 @@ class BotFonterector(discord.Client):
 
     async def setup_hook(self):
         registrar_comandos(self)
+        registrar_perfil(self)
         if self.power_cards.ligado:
             registrar_bounty(self, self.power_cards, self.cfg["canal_bounty"])
         await self.publicar_comandos()
         self.loop.create_task(self.vigiar())
         if self.power_cards.ligado:
+            self.loop.create_task(self.conferir_power_cards())
             self.loop.create_task(self.moedas.rodar(self))
             print(f"Moedas da call ligadas: {self.cfg['moedas_por_bloco']} a cada {self.cfg['bloco_min']} min")
         else:
             print("Moedas da call desligadas (falta power_cards_url / power_cards_key no discord.json)")
+
+    async def conferir_power_cards(self):
+        """Fala logo ao ligar se o site aceita a chave: senão perfil, moedas e bounty falham um por um, sem pista."""
+        r = await self.power_cards.perfil(self.application_id)
+        if chave_recusada(r):
+            print(f"ATENÇÃO, Power Cards recusou o bot ({r['mensagem']}). Perfil, moedas e bounty não vão funcionar:\n"
+                  "  o power_cards_key do discord.json tem que ser igual ao BOT_API_KEY do site.")
+        elif "erro" in r:
+            print(f"Power Cards não respondeu agora ({r['mensagem']}). O bot tenta de novo quando precisar.")
+        else:
+            print("Power Cards conectado: perfis, moedas e bounties valendo.")
 
     async def on_interaction(self, inter: discord.Interaction):
         # cliques nos botões dos bounties (funcionam mesmo depois de reiniciar o bot)
@@ -201,31 +217,6 @@ def registrar_comandos(bot: BotFonterector):
         linhas = [f"• **{c}**: {n}" for c, n in sorted(salas.items(), key=lambda x: -x[1])]
         texto = f"**{st['total']}** jogando" + ("\n" + "\n".join(linhas) if linhas else "")
         await inter.response.send_message(texto)
-
-    @bot.arvore.command(name="saldo", description="Suas moedas e cartas do Power Cards")
-    @app_commands.describe(membro="Ver de outra pessoa (opcional)")
-    async def saldo(inter: discord.Interaction, membro: Optional[discord.Member] = None):
-        if not bot.power_cards.ligado:
-            await inter.response.send_message("As moedas ainda não estão ligadas neste bot.", ephemeral=True)
-            return
-        alvo = membro or inter.user
-        await inter.response.defer()                  # o site pode demorar pra acordar
-        r = await bot.power_cards.perfil(alvo.id)
-        if "erro" in r:
-            await inter.followup.send(f"Não consegui falar com o Power Cards agora ({r['mensagem']}).")
-            return
-        cfg = bot.cfg
-        e = discord.Embed(title=f"🪙 {alvo.display_name}", color=COR)
-        e.add_field(name="Moedas", value=str(r.get("coins", 0)))
-        e.add_field(name="Cartas", value=f"{r.get('uniqueCards', 0)} diferentes · {r.get('totalCards', 0)} no total")
-        if cfg["moedas_por_bloco"] and cfg["bloco_min"]:
-            regra = f"Ganhe {cfg['moedas_por_bloco']} moedas a cada {cfg['bloco_min']} min na call com alguém"
-            if cfg["limite_diario"]:
-                regra += f" (até {cfg['limite_diario']} por dia)"
-            e.set_footer(text=regra + ".")
-        if not r.get("registered"):
-            e.description = "Ainda não entrou no site: as moedas ficam guardadas até entrar com o Discord."
-        await inter.followup.send(embed=e, view=botao(bot.power_cards.url, "Abrir pacotes"))
 
 
 def main():

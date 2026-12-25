@@ -8,6 +8,8 @@ Quem conta tempo:
 - não está surdo (fone desligado) nem no canal de AFK. Microfone mutado conta: tem gente que só escuta.
 
 A cada `bloco_min` minutos contados, ganha `moedas_por_bloco`, até `limite_diario` moedas por dia (0 = sem limite).
+Esse limite fica na memória e zera se o bot reiniciar; quem segura de verdade é o site (COINS_PER_DAY), que credita
+só o que falta pro limite do dia.
 Se o site estiver fora do ar, o pagamento fica numa fila e é tentado de novo no minuto seguinte, com a mesma
 idempotencyKey: o site nunca paga duas vezes a mesma recompensa.
 """
@@ -22,6 +24,13 @@ import discord
 
 TICK_S = 60                 # de quanto em quanto tempo olha quem está na call
 MAX_FILA = 500              # pagamentos esperando o site voltar (evita crescer sem fim)
+ESPERA_S = 15
+ESPERA_ACORDAR_S = 75       # o Render grátis dorme e leva até um minuto pra acordar
+
+
+def chave_recusada(r: dict) -> bool:
+    """O site respondeu que não aceita este bot: chave diferente (401) ou site sem BOT_API_KEY."""
+    return r.get("erro") == 401 or "BOT_API_KEY" in r.get("mensagem", "")
 
 
 class PowerCards:
@@ -35,7 +44,7 @@ class PowerCards:
     def ligado(self) -> bool:
         return bool(self.url and self.chave)
 
-    def _chamar(self, metodo: str, caminho: str, corpo=None):
+    def _chamar(self, metodo: str, caminho: str, corpo=None, espera: int = ESPERA_S):
         req = urllib.request.Request(
             self.url + caminho,
             method=metodo,
@@ -47,7 +56,7 @@ class PowerCards:
             },
         )
         try:
-            with urllib.request.urlopen(req, timeout=15) as r:
+            with urllib.request.urlopen(req, timeout=espera) as r:
                 return json.loads(r.read() or b"{}")
         except urllib.error.HTTPError as e:
             try:
@@ -70,7 +79,8 @@ class PowerCards:
         return await asyncio.to_thread(self._chamar, "POST", "/api/bot/coins", corpo)
 
     async def perfil(self, discord_id: int) -> dict:
-        return await asyncio.to_thread(self._chamar, "GET", f"/api/bot/users/{discord_id}")
+        # tem gente olhando pra resposta: vale esperar o site acordar
+        return await asyncio.to_thread(self._chamar, "GET", f"/api/bot/users/{discord_id}", None, ESPERA_ACORDAR_S)
 
 
 def conta_na_call(membro: discord.Member) -> bool:
@@ -91,7 +101,7 @@ def conta_na_call(membro: discord.Member) -> bool:
 class MoedasDaCall:
     """Conta os minutos de cada um na call e paga em blocos."""
 
-    def __init__(self, api: PowerCards, moedas_por_bloco: int = 10, bloco_min: int = 10, limite_diario: int = 240):
+    def __init__(self, api: PowerCards, moedas_por_bloco: int = 10, bloco_min: int = 10, limite_diario: int = 200):
         self.api = api
         self.moedas_por_bloco = moedas_por_bloco
         self.bloco_min = bloco_min
@@ -100,6 +110,7 @@ class MoedasDaCall:
         self.ganho_hoje: dict[int, int] = {}       # id do membro → moedas da call já ganhas hoje
         self.dia = dt.date.today()
         self.fila: list[dict] = []                 # pagamentos que falharam (site fora do ar)
+        self.motivo_fila = ""                      # o que o site respondeu na última falha
 
     def _virar_dia(self, hoje: dt.date):
         if hoje != self.dia:
@@ -146,11 +157,12 @@ class MoedasDaCall:
             erro = r.get("erro")
             if erro is None:
                 continue
-            if erro == 0 or erro >= 500 or erro == 429:
-                # site fora do ar ou ocupado: tenta de novo depois, com a mesma chave
+            if erro == 0 or erro >= 500 or erro in (401, 429):
+                # fora do ar, ocupado ou com a chave trocada (arruma no site): tenta depois, com a mesma idempotencyKey
                 self.fila.append(p)
+                self.motivo_fila = r.get("mensagem", "")
             else:
-                # 4xx = pedido errado ou chave inválida; tentar de novo não resolve
+                # outros 4xx = pedido errado; tentar de novo não resolve
                 print(f"  moedas: {p['nome']} não recebeu ({erro}: {r.get('mensagem')})")
         if len(self.fila) > MAX_FILA:
             print(f"  moedas: fila cheia, descartando {len(self.fila) - MAX_FILA} pagamento(s) antigo(s)")
@@ -165,7 +177,7 @@ class MoedasDaCall:
                 membros = [m for g in bot.guilds for c in g.voice_channels for m in c.members]
                 await self.pagar(self.contar_minuto(membros, dt.datetime.now()))
                 if self.fila and not avisou_erro:
-                    print(f"  moedas: Power Cards não respondeu, {len(self.fila)} pagamento(s) na fila")
+                    print(f"  moedas: {len(self.fila)} pagamento(s) na fila, o Power Cards não aceitou ({self.motivo_fila})")
                 avisou_erro = bool(self.fila)
             except Exception as e:      # um erro aqui não pode derrubar o resto do bot
                 print("  moedas: erro no loop:", repr(e))

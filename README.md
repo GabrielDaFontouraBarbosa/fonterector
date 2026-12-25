@@ -85,15 +85,16 @@ Os comandos de barra podem levar alguns minutos pra aparecer no Discord na prime
 ### Moedas do Power Cards
 
 O bot dá moedas do [Power Cards](https://github.com/GabrielDaFontouraBarbosa/power_cards) (o site dos pacotes de cartas)
-por tempo na call: **10 moedas a cada 10 min**, até 240 por dia. Conta quem está numa call com pelo menos mais uma pessoa,
-sem estar surdo nem no canal de AFK (microfone mutado conta). `/saldo` mostra as moedas e as cartas de alguém.
-O saldo fica no site; o bot só avisa quanto dar (código em `moedas.py`).
+por tempo na call: **10 moedas a cada 10 min**, até 200 por dia. Conta quem está numa call com pelo menos mais uma pessoa,
+sem estar surdo nem no canal de AFK (microfone mutado conta). `/perfil` (ou `/saldo`) mostra as moedas, os pacotes
+do dia e as cartas de alguém (`perfil.py`). O saldo e o limite do dia ficam no site; o bot só avisa quanto dar (`moedas.py`).
 
 Pra ligar, acrescente no `discord.json`:
 ```json
-{ "power_cards_url": "https://SEU-POWER-CARDS.replit.app", "power_cards_key": "A_MESMA_BOT_API_KEY_DO_SITE" }
+{ "power_cards_url": "https://SEU-POWER-CARDS.onrender.com", "power_cards_key": "A_MESMA_BOT_API_KEY_DO_SITE" }
 ```
-Opcionais: `"moedas_por_bloco": 10`, `"bloco_min": 10`, `"limite_diario": 240` (0 = sem limite).
+Opcionais: `"moedas_por_bloco": 10`, `"bloco_min": 10`, `"limite_diario": 200` (0 = sem limite; o site tem o próprio, `COINS_PER_DAY`, e vale o menor).
+Ao ligar, o bot diz se o site aceitou a chave. Se disser que recusou, copie a do `discord.json` pro `BOT_API_KEY` do site.
 Sem `power_cards_url`/`power_cards_key` o resto do bot funciona igual, só sem moedas.
 Se o site estiver dormindo, os pagamentos ficam numa fila e saem quando ele voltar, sem pagar ninguém duas vezes.
 Reiniciar o bot perde só os minutos ainda não fechados num bloco de 10.
