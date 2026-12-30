@@ -119,6 +119,7 @@ class TesteBusca(unittest.TestCase):
     def test_links_recusados(self):
         for link in ("http://127.0.0.1:8777/status", "http://192.168.0.1", "file:///etc/passwd", "https://notyoutube.com/a",
                      "https://youtube.com.mal.com/a", "https://youtube.com@10.0.0.1/a", "https://open.spotify.com/track/1",
+                     "https://on.soundcloud.com/abc",
                      "ftp://youtube.com/a", "http://[youtube.com/a", "  "):
             with self.assertRaises(ErroMusica, msg=link):
                 preparar_busca(link)

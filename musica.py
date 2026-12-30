@@ -30,7 +30,7 @@ import discord
 from discord import app_commands
 
 COR = 0x6366F1
-SITES = ("youtube.com", "youtu.be", "soundcloud.com")     # e os subdomínios (music.youtube.com, on.soundcloud.com...)
+SITES = ("youtube.com", "youtu.be", "soundcloud.com")     # e os subdomínios (music.youtube.com, m.soundcloud.com...)
 MAX_FILA = 200
 MAX_LISTA = 50              # quantas músicas entram de uma playlist
 OCIOSO_S = 300              # sem música na fila: espera isso e sai da call
@@ -83,6 +83,8 @@ def preparar_busca(texto: str) -> str:
         raise ErroMusica("Esse link tá quebrado.") from None
     if site == "spotify.com" or site.endswith(".spotify.com"):
         raise ErroMusica("Do Spotify não dá pra tocar direto. Escreve o nome da música que eu acho no YouTube.")
+    if site == "on.soundcloud.com":                   # link curto do app: o yt-dlp não abre
+        raise ErroMusica("Esse é o link curto do SoundCloud. Abre ele no navegador e cola o endereço completo.")
     aceito = any(site == s or site.endswith("." + s) for s in SITES)
     if partes.scheme.lower() not in ("http", "https") or not aceito:
         raise ErroMusica("Só toco links do YouTube e do SoundCloud. Ou escreve o nome da música.")
