@@ -8,6 +8,7 @@ Como funciona:
 - `/tocar` procura a música, entra na call de quem pediu e põe na fila.
 - Só quem está na mesma call que o bot mexe na música.
 - O bot sai sozinho: `OCIOSO_S` sem nada na fila ou `SOZINHO_S` sem ninguém ouvindo.
+- `MAX_FALHAS` erros seguidos largam a fila, pra não falhar (e avisar) uma música por vez.
 
 Os botões da mensagem "Tocando agora" têm custom_id "musica:<ação>" e são tratados em `Musica.tratar_botao`.
 A fila fica na memória: reiniciou o bot, começa vazia.
@@ -33,6 +34,7 @@ COR = 0x6366F1
 SITES = ("youtube.com", "youtu.be", "soundcloud.com")     # e os subdomínios (music.youtube.com, m.soundcloud.com...)
 MAX_FILA = 200
 MAX_LISTA = 50              # quantas músicas entram de uma playlist
+MAX_FALHAS = 3              # erros seguidos até desistir da fila (o YouTube bloqueou, a internet caiu...)
 OCIOSO_S = 300              # sem música na fila: espera isso e sai da call
 SOZINHO_S = 60              # sem ninguém na call: espera isso e sai
 FLUXO_VALE_S = 3600         # o endereço do áudio vence (umas 6 h no YouTube); depois disso pega outro
@@ -109,7 +111,7 @@ def faixa_de(info: dict) -> Faixa:
 
 def explicar_ytdlp(e: Exception) -> str:
     texto = str(e).lower()
-    if "not a bot" in texto or "429" in texto:
+    if "not a bot" in texto or "too many requests" in texto:
         return "O YouTube bloqueou o bot por um tempo. Tenta outra música ou espera um pouco."
     if "confirm your age" in texto:
         return "Esse vídeo tem restrição de idade, não consigo tocar."
@@ -261,6 +263,7 @@ class Tocador:
         self.trava = asyncio.Lock()                   # entrar e sair da call: um de cada vez
         self.novidade = asyncio.Event()               # chegou música na fila
         self.pulou = False
+        self.falhas = 0                               # quantas músicas seguidas deram erro
 
     @property
     def voz(self) -> Optional[discord.VoiceClient]:
@@ -318,7 +321,7 @@ class Tocador:
                 await canal.connect(timeout=20, self_deaf=True)
             elif self.voz.channel.id != canal.id:
                 await self.voz.move_to(canal)
-        except (asyncio.TimeoutError, discord.DiscordException) as e:
+        except Exception as e:                        # demorou, sem permissão, internet caiu: o pedido precisa de resposta
             print("  música: não deu pra entrar na call:", repr(e))
             raise ErroMusica("Não consegui entrar na call. Tenta de novo.") from e
 
@@ -374,8 +377,10 @@ class Tocador:
                 if self.voz is None:
                     await self._sair()
                     return False
+        if tocou:
+            self.falhas = 0
         if falha:
-            await self.dizer(f"⚠️ **{nome(faixa)}**: {falha}")
+            await self._falhou(faixa, falha)
         elif tocou or self.pulou:                     # música com erro não volta pra fila, senão ficava tentando pra sempre
             if self.repetir == "musica" and not self.pulou:
                 self.fila.insert(0, faixa)
@@ -385,6 +390,19 @@ class Tocador:
             await self._apagar_mensagem()
             await self.bot.atualizar_presenca()
         return True
+
+    async def _falhou(self, faixa: Faixa, motivo: str):
+        """Avisa o erro. Vários seguidos = o problema não é a música: larga a fila em vez de falhar uma por uma."""
+        self.falhas += 1
+        resto = len(self.fila)
+        desistir = bool(resto) and self.falhas >= MAX_FALHAS
+        if desistir:
+            self.fila.clear()
+            self.falhas = 0
+        await self.dizer(f"⚠️ **{nome(faixa)}**: {motivo}")
+        if desistir:
+            await self.dizer(f"{MAX_FALHAS} músicas seguidas deram erro, então limpei o resto da fila ({resto}). "
+                             "Tenta de novo daqui a pouco.")
 
     async def _tocar(self, faixa: Faixa) -> tuple[str, bool]:
         """Devolve (texto do erro ou "", se tocou alguma coisa)."""
@@ -514,7 +532,9 @@ class Musica:
     def tocador(self, guild: discord.Guild) -> Tocador:
         if guild.id not in self.tocadores:
             self.tocadores[guild.id] = Tocador(self.bot, guild, self.volume)
-        return self.tocadores[guild.id]
+        t = self.tocadores[guild.id]
+        t.guild = guild                               # quando o bot reconecta, o discord.py troca o objeto
+        return t
 
     def tocando(self) -> str:
         """Título de uma música tocando agora (pro status do bot), ou ""."""

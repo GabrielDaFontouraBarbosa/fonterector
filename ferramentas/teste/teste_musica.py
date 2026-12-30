@@ -222,6 +222,25 @@ class TesteTocador(unittest.IsolatedAsyncioTestCase):
         self.assertIn("ruim", self.texto.ditos[1])
         self.assertEqual(len(self.texto.ditos), 3)
 
+    async def test_muitos_erros_seguidos_largam_a_fila(self):
+        ruins = [self.faixa(f"r{i}", "naoexiste") for i in range(8)]
+        await self.t.adicionar(self.eu, ruins, self.texto)
+        await self.ate(lambda: not self.t.atual and not self.t.fila)
+        avisos = [d for d in self.texto.ditos if d.startswith("⚠️")]
+        self.assertEqual(len(avisos), musica.MAX_FALHAS)          # e não 8
+        self.assertIn("limpei o resto da fila (5)", self.texto.ditos[-1])
+        await self.por("boa")                         # continua funcionando depois
+        await self.ate(lambda: self.texto.ditos[-1] == "boa" and self.t.falhas == 0 and not self.t.atual)
+
+    async def test_erro_ao_entrar_na_call_vira_resposta(self):
+        for erro in (OSError("sem internet"), asyncio.TimeoutError(), discord.ClientException("x")):
+            with mock.patch.object(Canal, "connect", side_effect=erro):
+                with self.assertRaises(ErroMusica):
+                    await self.por("a")
+        self.assertEqual((self.t.fila, self.t.tarefa), ([], None))
+        await self.por("a")                           # a trava não ficou presa
+        await self.ate(lambda: self.texto.ditos == ["a"])
+
     async def test_pausa_e_volume(self):
         await self.por("a")
         await self.ate(lambda: self.t.fonte)
