@@ -1,4 +1,6 @@
 fastapi
 uvicorn
 websockets
-discord.py==2.6.3
+discord.py[voice]==2.7.1
+yt-dlp[default,deno]
+imageio-ffmpeg

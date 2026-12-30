@@ -65,13 +65,40 @@ Criar sala gera um link `?sala=XXXX`; quem abrir esse link cai na mesma partida.
 
 ## Bot do Discord
 
+O bot toca música na call, dá o link do jogo e cuida das moedas do Power Cards.
+
+### Música
+
+Entra numa call e usa `/tocar`:
+
+| Comando | O que faz |
+|---|---|
+| `/tocar musica` | procura no YouTube pelo nome, ou aceita link do YouTube e do SoundCloud (playlist: as 50 primeiras) |
+| `/pular` `/pausar` `/continuar` `/parar` | controlam a música (a mensagem "Tocando agora" tem os botões) |
+| `/fila` `/tocando` | mostram o que vem depois e o que toca agora |
+| `/volume` `/repetir` `/embaralhar` `/remover` | mexem no volume e na fila |
+
+Só quem está na mesma call mexe na música. O bot sai sozinho depois de 5 min sem música ou 1 min sem ninguém na call.
+Enquanto toca, o status dele mostra a música.
+
+- **Instalar ou atualizar**: `pip install -r requirements.txt`. Já vem tudo, até o ffmpeg. Precisa de Python 3.11 ou mais novo.
+- **Permissões**: o cargo do bot precisa de `Conectar` e `Falar` (Configurações do servidor → Cargos).
+- **O YouTube parou de tocar?** Ele muda sempre e o yt-dlp corrige rápido: `pip install -U "yt-dlp[default,deno]"` e reinicie o bot.
+- Opcional no `discord.json`: `"volume_musica": 50` (volume ao ligar, de 0 a 100).
+- O YouTube não permite bots nos termos dele. Use só entre amigos, não como bot público.
+
+Se faltar alguma biblioteca, o bot avisa ao ligar e o resto funciona igual. Código em `musica.py`;
+teste sem Discord: `python ferramentas/teste/teste_musica.py`.
+
+### Jogo e instalação
+
 O `bot.py` responde `/fonterector` (link pra jogar e quem está online), `/sala CODIGO` (link direto pra sala) e `/online`.
 Ele também avisa num canal quando o túnel sobe com endereço novo e quando a primeira pessoa entra, e o status dele mostra
 "Fonterector · N online". Roda no mesmo PC do servidor, sem precisar de endereço público.
 
 1. **Developer Portal** (o mesmo app da Atividade) → **Bot** → **Reset Token**. Copie o token (não mande pra ninguém).
-2. **OAuth2 → URL Generator**: marque `bot` e `applications.commands`; em permissões do bot, `Send Messages`, `Embed Links`
-   e `View Channels`. Abra a URL gerada e adicione o bot no seu servidor.
+2. **OAuth2 → URL Generator**: marque `bot` e `applications.commands`; em permissões do bot, `Send Messages`, `Embed Links`,
+   `View Channels`, `Connect` e `Speak`. Abra a URL gerada e adicione o bot no seu servidor.
 3. No Discord, ative o Modo Desenvolvedor (Configurações → Avançado), clique com o botão direito no canal dos avisos → **Copiar ID**.
 4. No `discord.json` (fora do git), acrescente:
    ```json

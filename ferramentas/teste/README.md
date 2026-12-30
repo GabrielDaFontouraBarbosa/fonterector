@@ -23,6 +23,12 @@ cd ferramentas/teste && npm run teste
 Ele confere o que já quebrou antes (sinuca congelada, escada, erros de página), imprime desenhos por quadro
 de cada cômodo e salva prints em `ferramentas/teste/prints/` (fora do git).
 
+A música do bot tem teste próprio, sem Discord e sem internet (precisa do `requirements.txt` instalado):
+
+```bash
+python ferramentas/teste/teste_musica.py
+```
+
 Pra testes novos, use `util.js` (`jogador(b, sala, modo, erros)` abre um jogador já nascido).
 O navegador de teste roda a poucos FPS: teste a lógica chamando funções do jogo pelo console.
 Se o Chromium estiver em outro lugar, passe `CHROMIUM=/caminho/do/chrome`.

@@ -1,11 +1,13 @@
-"""Bot do Discord do Fonterector.
+"""Bot do Discord do Fonterector: música na call, link do jogo e moedas do Power Cards.
 
 O que ele faz:
+- música (musica.py): /tocar, /pular, /pausar, /continuar, /parar, /fila, /tocando, /volume, /repetir,
+  /embaralhar e /remover
 - /fonterector  → link pra jogar (o fixo e o do túnel) e quem está online agora
 - /sala CODIGO  → link direto pra uma sala
 - /online       → quantos estão jogando, por sala
 - avisa no canal quando o túnel sobe com endereço novo e quando a primeira pessoa entra
-- status do bot: "Jogando Fonterector · N online"
+- status do bot: a música que está tocando ou "Jogando Fonterector · N online"
 - moedas do Power Cards por tempo na call (moedas.py)
 - /perfil (ou /saldo): moedas, pacotes e cartas de alguém no Power Cards (perfil.py)
 - /bounty: pedir um favor pagando moedas, com botões de aceitar/concluir (bounty.py)
@@ -23,7 +25,8 @@ Configuração em discord.json (fora do git, o mesmo arquivo do login da Ativida
     "moedas_por_bloco": 10, "bloco_min": 10,          ← 10 moedas a cada 10 min na call (opcional)
     "limite_diario": 200,                             ← máximo de moedas da call por dia, 0 = sem limite (opcional;
                                                         o site tem o limite dele, COINS_PER_DAY, e é ele que manda)
-    "canal_bounty_id": 123456789012345678             ← canal onde os bounties são postados (opcional)
+    "canal_bounty_id": 123456789012345678,            ← canal onde os bounties são postados (opcional)
+    "volume_musica": 50                               ← volume da música ao ligar o bot, de 0 a 100 (opcional)
   }
 """
 import asyncio
@@ -39,6 +42,7 @@ from discord import app_commands
 
 from bounty import registrar_bounty, tratar_botao
 from moedas import MoedasDaCall, PowerCards, chave_recusada
+from musica import Musica, o_que_falta, registrar_musica
 from perfil import registrar_perfil
 
 AQUI = pathlib.Path(__file__).parent
@@ -62,6 +66,7 @@ def config() -> dict:
         "bloco_min": max(1, int(cfg.get("bloco_min", 10))),
         "limite_diario": int(cfg.get("limite_diario", 200)),
         "canal_bounty": int(os.environ.get("DISCORD_CANAL_BOUNTY_ID", cfg.get("canal_bounty_id", 0)) or 0),
+        "volume_musica": int(cfg.get("volume_musica", 50)),
     }
 
 
@@ -98,9 +103,11 @@ class BotFonterector(discord.Client):
         self.cfg = cfg
         self.power_cards = PowerCards(cfg["power_cards_url"], cfg["power_cards_key"])
         self.moedas = MoedasDaCall(self.power_cards, cfg["moedas_por_bloco"], cfg["bloco_min"], cfg["limite_diario"])
+        self.musica = Musica(self, cfg["volume_musica"])
         self.arvore = app_commands.CommandTree(self)
         self.ultimo_link = None
         self.ultimo_total = None
+        self.texto_jogo = "Fonterector"               # status do bot quando não tem música
 
     async def publicar_comandos(self):
         """Publica os comandos de barra no Discord. Igual ao arvore.sync(), mas mantém o comando de
@@ -118,6 +125,12 @@ class BotFonterector(discord.Client):
     async def setup_hook(self):
         registrar_comandos(self)
         registrar_perfil(self)
+        falta = o_que_falta()
+        if falta:                                     # sem as bibliotecas, o resto do bot funciona igual
+            print(f"Música desligada, falta instalar: {', '.join(falta)}. Rode: pip install -r requirements.txt")
+        else:
+            registrar_musica(self, self.musica)
+            print("Música ligada: /tocar numa call.")
         if self.power_cards.ligado:
             registrar_bounty(self, self.power_cards, self.cfg["canal_bounty"])
         await self.publicar_comandos()
@@ -141,12 +154,31 @@ class BotFonterector(discord.Client):
             print("Power Cards conectado: perfis, moedas e bounties valendo.")
 
     async def on_interaction(self, inter: discord.Interaction):
-        # cliques nos botões dos bounties (funcionam mesmo depois de reiniciar o bot)
+        # cliques nos botões da música e dos bounties (os dos bounties funcionam mesmo depois de reiniciar o bot)
+        try:
+            if await self.musica.tratar_botao(inter):
+                return
+        except discord.HTTPException as e:
+            print("  música: erro ao responder o botão:", e)
+            return
         if self.power_cards.ligado:
             try:
                 await tratar_botao(self.power_cards, inter)
             except discord.HTTPException as e:
                 print("  bounty: erro ao responder o botão:", e)
+
+    async def on_voice_state_update(self, membro: discord.Member, antes, depois):
+        self.musica.mudou_voz(membro.guild)
+
+    async def atualizar_presenca(self):
+        """Status do bot: "Ouvindo <música>" enquanto toca, senão o do jogo."""
+        musica = self.musica.tocando()
+        atividade = (discord.Activity(type=discord.ActivityType.listening, name=musica[:128]) if musica
+                     else discord.Game(self.texto_jogo))
+        try:
+            await self.change_presence(activity=atividade)
+        except Exception as e:                        # sem conexão agora; o vigiar tenta de novo
+            print("  não deu pra mudar o status:", repr(e))
 
     async def status(self):
         return await asyncio.to_thread(status_servidor, self.cfg["servidor"])
@@ -166,8 +198,8 @@ class BotFonterector(discord.Client):
             st = await self.status()
             total = st["total"] if st else None
             # status do bot
-            texto = "Fonterector · fora do ar" if st is None else f"Fonterector · {total} online"
-            await self.change_presence(activity=discord.Game(texto))
+            self.texto_jogo = "Fonterector · fora do ar" if st is None else f"Fonterector · {total} online"
+            await self.atualizar_presenca()
             # túnel novo no ar
             if link and link != self.ultimo_link:
                 if self.ultimo_link is not None:      # não avisa só por ter ligado o bot
