@@ -1,5 +1,7 @@
 # Fonterector The Game
 
+![Partida no modo Arcade contra bots](docs/demo.gif)
+
 Jogo de tiro em primeira pessoa, multiplayer, que roda no navegador. Low poly, até 5 jogadores por sala.
 
 **Ato 5 — Victor Gomes morre de novo.**
